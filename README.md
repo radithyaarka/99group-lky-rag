@@ -6,7 +6,7 @@ history and he answers in his own voice. Every claim is tied to the National Arc
 Singapore record it came from, and when the archive says nothing, he says so instead of
 guessing.
 
-![The chat interface, with a question and an answer](./docs/02-answer.png)
+![A question, an answer, and the archive source behind it](./docs/01-answer.png)
 
 ```
 cd section3-lky-rag
@@ -34,20 +34,40 @@ in his voice from the same retrieved passages.
 
 ## What it looks like
 
-**Empty state.** One screen, the composer always at the bottom, five starting questions.
+Six screens from one sitting, in the order they happened.
 
-![The empty state](./docs/01-empty.png)
+**An answer.** His words, in the first person, with the grounding verdict, the confidence, the
+model that answered, and the archive passage behind it.
 
-**An answer.** His words, in the first person, with the grounding verdict, the confidence,
-and the archive passage behind it. Sources open in place, so a reader checks the claim
-without leaving the conversation.
+![An answer to a policy question](./docs/01-answer.png)
 
-![An answer with its source opened](./docs/02-answer.png)
+**A conversation.** The thread keeps going: a second question follows the first, and each
+answer sits under the question it belongs to. Follow-up prompts appear under every reply.
 
-**A refusal.** The question is outside the corpus, so the bot declines and says why rather
-than answering from a model's memory of him.
+![Two questions and two answers in one thread](./docs/02-conversation.png)
 
-![A declined question](./docs/03-declined.png)
+**A follow-up answered, then a question outside the corpus.** "Is singapore a small country?"
+is answered about Singapore; "what is pizza?" immediately afterwards is refused rather than
+answered from the model's own knowledge, and the prompts switch to a different set because the
+answer was declined.
+
+![A follow-up answered, then a question outside the corpus](./docs/03-followups.png)
+
+**Two refusals, one of them a limitation.** "what is pizza?" is correctly outside the corpus.
+"what di you thiinl about malaysia" should have been answered — Malaysia is in the archive —
+but the typos read as unknown words. That is a documented limit, not a feature. See
+[Limitations](#limitations).
+
+![A question refused correctly, then a typo refused incorrectly](./docs/04-declined.png)
+
+**An answer and a refusal side by side.** The Indonesia answer cites five passages; the
+mistyped Malaysia question below it is refused for the reason above.
+
+![An answer with five sources, then a refused typo](./docs/05-limits.png)
+
+**While it reads.** The reply arrives behind a typing indicator, and the composer stays put.
+
+![The typing indicator while an answer is being composed](./docs/06-thinking.png)
 
 ## How the RAG works
 
