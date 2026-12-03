@@ -48,7 +48,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"note: {answer.note}")
     if not args.no_sources:
         print()
+        seen: set[str] = set()
         for item in answer.evidence:
+            if item.doc_id in seen:
+                continue
+            seen.add(item.doc_id)
             print(f"  {item.date}  {item.title}")
             print(f"            {item.citation.source_url}")
     return 0
