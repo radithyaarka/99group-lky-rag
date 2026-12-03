@@ -91,6 +91,32 @@ def test_chunking_keeps_chunks_within_bounds(build_corpus):
     assert all(chunk["words"] <= build_corpus.MAX_CHUNK_WORDS + 40 for chunk in chunks)
 
 
+def test_cleaning_strips_tables_lifted_from_the_pdf(build_corpus):
+    """A table is one cell per line, so quoting it as a sentence is wrong."""
+    text = (
+        "He argued that the mother tongue must be kept.\n"
+        "Table IV\n"
+        "DISTRIBUTION OF CHINESE PUPILS BY LANGUAGE\n"
+        "Year Dialect Mandarin\n"
+        "1980\n64.4\n25.9\n"
+        "Source:  Ministry of Education\n"
+        "The policy worked because parents saw the value in it."
+    )
+    cleaned = build_corpus.clean_text(text)
+    assert "64.4" not in cleaned
+    assert "DISTRIBUTION OF CHINESE PUPILS" not in cleaned
+    assert "mother tongue must be kept" in cleaned
+    assert "parents saw the value" in cleaned
+
+
+def test_caption_without_a_closing_marker_is_left_alone(build_corpus):
+    """Without a closing marker the range is unknowable, so nothing is deleted."""
+    text = "He spoke about it afterwards.\nTable I\nJapan\n(1977)\n27.9%\nAnd then he left."
+    cleaned = build_corpus.clean_text(text)
+    assert "He spoke about it afterwards." in cleaned
+    assert "And then he left." in cleaned
+
+
 def test_kind_detection(build_corpus):
     assert build_corpus.derive_kind("PRESS CONFERENCE HELD IN BONN", "") == "press conference"
     assert build_corpus.derive_kind("TEXT OF AN INTERVIEW WITH THE PRIME MINISTER", "") == "interview"

@@ -10,14 +10,14 @@ when the archive cannot answer, the bot says so instead of guessing.
 ```
 cd section3-lky-rag
 $env:PYTHONPATH = "src"
-python -m pytest -q                      # 38 tests, no network
+python -m pytest -q                      # 40 tests, no network
 python -m uvicorn lkyrag.api:app --port 8100
 # open http://127.0.0.1:8100
 ```
 
 ## What it does
 
-- **43 transcripts, 1959–1995, 73k words.** Downloaded directly from the National
+- **43 transcripts, 1959–1995, 71k words.** Downloaded directly from the National
   Archives of Singapore as PDFs, parsed, cleaned and chunked by this repo. Nothing
   is copied from another project's corpus.
 - **Answers with his words, not a model's.** The default mode selects the sentences
@@ -38,9 +38,9 @@ questions the corpus genuinely cannot answer.
 
 | Metric | Value |
 | --- | --- |
-| recall@5 | 0.944 |
+| recall@5 | 1.000 |
 | recall@1 | 0.667 |
-| MRR | 0.781 |
+| MRR | 0.784 |
 | Unanswerable declined | 6/7 |
 | Answerable answered | 18/18 |
 
@@ -48,6 +48,11 @@ The single remaining false answer is "climate change adaptation", which survives
 vocabulary gate because the corpus contains the word "adaptations" in an unrelated
 sentence. Fixing it needs real entailment, not a better threshold, so it is documented
 rather than papered over.
+
+The two retrieval misses in `eval/results.md` are paraphrase: a question about graduate
+education in a speech about university staffing, and a question about trade in a speech
+whose argument is phrased in other words. Both are what a lexical index is expected to
+lose, and both are listed with the record that should have won.
 
 ## Architecture
 
@@ -60,7 +65,7 @@ NAS PDFs ──► fetch_corpus.py ──► corpus/raw.jsonl
                           ┌─────────────┴─────────────┐
                           ▼                           ▼
                  corpus/speeches.jsonl       corpus/chunks.jsonl
-                     (metadata)                  (481 passages)
+                     (metadata)                  (469 passages)
                                                         │
                                                         ▼
                                               retrieval.py  (BM25 + synonyms)
@@ -80,7 +85,7 @@ JSONL is committed.
 
 ### Retrieval: BM25, deliberately
 
-The corpus is 73k words, so an exact lexical index fits in memory, rebuilds in under
+The corpus is 72k words, so an exact lexical index fits in memory, rebuilds in under
 a second and needs no model download, GPU or API key. Questions about his positions
 tend to use the words he used, which is exactly what BM25 rewards.
 
@@ -105,7 +110,7 @@ documents and would dominate every match.
 
 The most useful finding in this project: the questions the corpus cannot answer are
 distinguishable by vocabulary alone. Every unanswerable question in the eval set
-contains at least one word that appears nowhere in 73k words of general English; the
+contains at least one word that appears nowhere in 72k words of general English; the
 answerable ones contain none. Checking a six-letter prefix catches inflections
 ("restructure" vs "restructuring") without a stemmer.
 
@@ -146,6 +151,14 @@ answerable ones contain none. Checking a six-letter prefix catches inflections
 12. **A trailing regex only matched uppercase text.** `rpartition(" and ")` found
     nothing because the letterhead was still in capitals at that point in the
     pipeline. Fixed by searching case-insensitively.
+13. **Tables were quoted as his own words.** Several transcripts embed statistical
+    tables, and PDF extraction emits one cell per line, so a "sentence" could be a
+    column of percentages: asking about the Speak Mandarin Campaign returned Table IV
+    and no statement at all. Fixed by deleting each block from its `Table N` caption
+    to the source line that closes it. A caption with no closing marker is left alone
+    rather than guessed at, because deleting prose is the worse error. That also
+    lifted recall@5 from 0.944 to 1.000: the chunks holding tables were crowding the
+    real passages out of the top five.
 
 ## Layout
 
@@ -157,7 +170,7 @@ section3-lky-rag/
 ├── src/lkyrag/        retrieval.py, answer.py, service.py, llm.py, api.py, cli.py, models.py
 ├── static/            styles.css
 ├── templates/         index.html
-└── tests/             38 tests
+└── tests/             40 tests
 ```
 
 ## Configuration (optional)

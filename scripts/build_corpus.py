@@ -72,9 +72,44 @@ STENOGRAPHER_NOTE = re.compile(
 )
 
 
+def strip_tables(text: str) -> str:
+    """Drop tables lifted out of the PDF as one cell per line.
+
+    A table is not a sentence, so quoting one as his words is wrong even though it
+    sits inside the transcript. Each table is announced by a "Table N" caption and
+    closed by its source line or the internal filename that ends the page, which
+    makes the range explicit. A caption with no closing marker before the next
+    caption is left alone: the range cannot be established, and deleting prose is
+    worse than keeping a stray table.
+    """
+    lines = text.split("\n")
+    caption = re.compile(r"^\s*Table\s+(?:[IVXLC]+|\d+)\s*$", re.IGNORECASE)
+    closing = re.compile(r"^\s*(?:Sources?\s*:|lky[\\/]\d{4}[\\/])", re.IGNORECASE)
+
+    drop = [False] * len(lines)
+    index = 0
+    while index < len(lines):
+        if not caption.match(lines[index]):
+            index += 1
+            continue
+        end = index + 1
+        while end < len(lines) and not closing.match(lines[end]) and not caption.match(lines[end]):
+            end += 1
+        if end >= len(lines) or not closing.match(lines[end]):
+            index = end
+            continue
+        for position in range(index, end + 1):
+            drop[position] = True
+        index = end + 1
+
+    return "\n".join(line for position, line in enumerate(lines) if not drop[position])
+
+
 def clean_text(raw: str) -> str:
     text = raw.translate(SMART_QUOTES).replace("\x00", " ")
     text = text.replace("\f", "\n").replace("\r\n", "\n").replace("\r", "\n")
+    # Before the internal filename is stripped: it is what closes a table block.
+    text = strip_tables(text)
     text = INTERNAL_FILENAME.sub("", text)
     text = PAGE_NUMBER_LINE.sub("", text)
     text = EMBARGO_LINE.sub("", text)

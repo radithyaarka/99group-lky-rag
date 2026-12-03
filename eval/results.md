@@ -10,8 +10,8 @@ genuinely cannot answer.
 | --- | --- |
 | recall@1 | 0.667 |
 | recall@3 | 0.889 |
-| recall@5 | 0.944 |
-| MRR | 0.781 |
+| recall@5 | 1.000 |
+| MRR | 0.784 |
 
 ## Grounding
 
