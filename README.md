@@ -10,7 +10,7 @@ when the archive cannot answer, the bot says so instead of guessing.
 ```
 cd section3-lky-rag
 $env:PYTHONPATH = "src"
-python -m pytest -q                      # 40 tests, no network
+python -m pytest -q                      # 41 tests, no network
 python -m uvicorn lkyrag.api:app --port 8100
 # open http://127.0.0.1:8100
 ```
@@ -38,9 +38,9 @@ questions the corpus genuinely cannot answer.
 
 | Metric | Value |
 | --- | --- |
-| recall@5 | 1.000 |
+| recall@5 | 0.944 |
 | recall@1 | 0.667 |
-| MRR | 0.784 |
+| MRR | 0.782 |
 | Unanswerable declined | 6/7 |
 | Answerable answered | 18/18 |
 
@@ -65,7 +65,7 @@ NAS PDFs ──► fetch_corpus.py ──► corpus/raw.jsonl
                           ┌─────────────┴─────────────┐
                           ▼                           ▼
                  corpus/speeches.jsonl       corpus/chunks.jsonl
-                     (metadata)                  (469 passages)
+                     (metadata)                  (467 passages)
                                                         │
                                                         ▼
                                               retrieval.py  (BM25 + synonyms)
@@ -156,9 +156,13 @@ answerable ones contain none. Checking a six-letter prefix catches inflections
     column of percentages: asking about the Speak Mandarin Campaign returned Table IV
     and no statement at all. Fixed by deleting each block from its `Table N` caption
     to the source line that closes it. A caption with no closing marker is left alone
-    rather than guessed at, because deleting prose is the worse error. That also
-    lifted recall@5 from 0.944 to 1.000: the chunks holding tables were crowding the
-    real passages out of the top five.
+    rather than guessed at, because deleting prose is the worse error.
+14. **The time and venue leaked into the first chunk.** Some letterheads put "AT 6.30
+    PM" and the shouted title *below* the date, so the split on the date kept them in
+    the body and a quote began "AT 3.00 PM If, ten years ago...". Fixed by dropping
+    those lines from the start of the body, where the split knows they belong to the
+    letterhead. The `\b` anchor in the clock pattern never matched "A.M." because a
+    word boundary needs a word character after it; a `(?![A-Za-z])` lookahead does.
 
 ## Layout
 
@@ -170,7 +174,7 @@ section3-lky-rag/
 ├── src/lkyrag/        retrieval.py, answer.py, service.py, llm.py, api.py, cli.py, models.py
 ├── static/            styles.css
 ├── templates/         index.html
-└── tests/             40 tests
+└── tests/             41 tests
 ```
 
 ## Configuration (optional)

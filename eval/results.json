@@ -4,9 +4,9 @@
   "recall": {
     "recall@1": 0.667,
     "recall@3": 0.889,
-    "recall@5": 1.0
+    "recall@5": 0.944
   },
-  "mrr": 0.784,
+  "mrr": 0.782,
   "abstention_accuracy": 0.857,
   "false_answers": 1,
   "false_declines": 0,
@@ -24,7 +24,7 @@
         "lky19880414c"
       ],
       "grounded": true,
-      "confidence": 0.951
+      "confidence": 0.95
     },
     {
       "id": "a02",
@@ -69,7 +69,7 @@
         "lky19801129"
       ],
       "grounded": true,
-      "confidence": 0.912
+      "confidence": 0.914
     },
     {
       "id": "a05",
@@ -80,8 +80,8 @@
       "rank": 1,
       "top": [
         "lky19651015",
-        "lky19651015",
-        "lky19800815"
+        "lky19800922",
+        "lky19651015"
       ],
       "grounded": true,
       "confidence": 0.861
@@ -144,7 +144,7 @@
         "lky19700925b"
       ],
       "grounded": true,
-      "confidence": 0.9
+      "confidence": 0.901
     },
     {
       "id": "a10",
@@ -167,14 +167,14 @@
       "expected": [
         "lky19670619"
       ],
-      "rank": 5,
+      "rank": 6,
       "top": [
         "lky19900717",
-        "lky19911026",
-        "lky19661227"
+        "lky19661227",
+        "lky19911026"
       ],
       "grounded": true,
-      "confidence": 0.871
+      "confidence": 0.868
     },
     {
       "id": "a12",
@@ -189,7 +189,7 @@
         "lky19780531a"
       ],
       "grounded": true,
-      "confidence": 0.982
+      "confidence": 0.983
     },
     {
       "id": "a13",
@@ -219,7 +219,7 @@
         "lky19900216"
       ],
       "grounded": true,
-      "confidence": 0.832
+      "confidence": 0.842
     },
     {
       "id": "a15",
@@ -234,7 +234,7 @@
         "lky19900630"
       ],
       "grounded": true,
-      "confidence": 0.922
+      "confidence": 0.92
     },
     {
       "id": "a16",
@@ -279,7 +279,7 @@
         "lky19900524"
       ],
       "grounded": true,
-      "confidence": 0.821
+      "confidence": 0.823
     },
     {
       "id": "u19",
@@ -301,7 +301,7 @@
         "lky19721013"
       ],
       "grounded": true,
-      "confidence": 0.817
+      "confidence": 0.818
     },
     {
       "id": "u21",

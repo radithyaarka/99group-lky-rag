@@ -10,8 +10,8 @@ genuinely cannot answer.
 | --- | --- |
 | recall@1 | 0.667 |
 | recall@3 | 0.889 |
-| recall@5 | 1.000 |
-| MRR | 0.784 |
+| recall@5 | 0.944 |
+| MRR | 0.782 |
 
 ## Grounding
 
@@ -39,7 +39,7 @@ that trades false answers against false declines:
 ## Retrieval misses (rank > 3 or absent)
 
 - **a11** How did he describe the university and the need for graduate education?
-  - expected `lky19670619`, got `lky19900717, lky19911026, lky19661227`
+  - expected `lky19670619`, got `lky19900717, lky19661227, lky19911026`
 - **a18** How did he argue that Singapore must earn its living through trade and investment?
   - expected `lky19900601a`, got `lky19651015, lky19651015, lky19900524`
 

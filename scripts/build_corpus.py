@@ -138,6 +138,41 @@ DATE_ANCHOR = re.compile(
 )
 
 
+def _drop_leading_letterhead(body: str) -> str:
+    """Remove the time, venue and title lines that follow the date in some letterheads.
+
+    When the date is the last line of the letterhead those lines are already in the
+    head. Some records put them after it instead ("AT 6.30 PM", "AT THE KALLANG
+    THEATRE AT 8.40 PM", or the shouted title of the talk). They are unpunctuated
+    and either open with a clock time or are set in capitals, which is what tells
+    them from the first sentence of prose. Only the first few lines are inspected,
+    and a line that ends a sentence is never removed.
+    """
+    lines = body.split("\n")
+    removed = 0
+    for position, line in enumerate(lines[:3]):
+        stripped = line.strip()
+        if not stripped:
+            removed = position + 1
+            continue
+        clock = re.match(
+            r"^\s*(?:,?\s*)?(?:AT\s+)?\d{1,2}[.:]\d{2}\s*(?:AM|PM|A\.M\.|P\.M\.)(?![A-Za-z])",
+            stripped,
+            re.IGNORECASE,
+        )
+        shouted = (
+            stripped.upper() == stripped
+            and len(stripped.split()) <= 14
+            and not stripped.endswith((".", "?", "!", ";", ":"))
+        )
+        if not (clock or shouted):
+            break
+        removed = position + 1
+    if not removed:
+        return body.strip()
+    return "\n".join(lines[removed:]).strip()
+
+
 def split_letterhead(text: str) -> tuple[str, str]:
     """Return (letterhead, body), anchored on the date that closes the letterhead.
 
@@ -148,6 +183,11 @@ def split_letterhead(text: str) -> tuple[str, str]:
     If the date line and the first sentence of prose share a line (which happens
     when a document is pasted into a single block), the line is split at the
     sentence start rather than discarding the prose with the letterhead.
+
+    The time and venue are sometimes written below the date instead of above it,
+    so the body starts with leftover letterhead ("AT 6.30 PM", "AT THE KALLANG
+    THEATRE AT 8.40 PM"). Those lines are not his words and are dropped here,
+    where the split knows they belong to the head.
     """
     lines = text.split("\n")
     for index in range(min(len(lines), 30)):
@@ -156,8 +196,10 @@ def split_letterhead(text: str) -> tuple[str, str]:
             continue
         remainder = lines[index][match.end():].lstrip(" .;:-–")
         head = "\n".join(lines[:index] + [lines[index][: match.end()]]).strip()
-        body = "\n".join([remainder] + lines[index + 1:]).strip()
+        body_lines = [remainder] + lines[index + 1:]
+        body = "\n".join(body_lines).strip()
         if len(body.split()) >= 60:
+            body = _drop_leading_letterhead(body)
             return head, body
         break
 

@@ -117,6 +117,24 @@ def test_caption_without_a_closing_marker_is_left_alone(build_corpus):
     assert "And then he left." in cleaned
 
 
+def test_time_below_the_date_is_not_part_of_the_body(build_corpus):
+    """Some letterheads put the time after the date; quoting "AT 6.30 PM" is wrong."""
+    prose = " ".join(
+        f"Sentence {index} explains why the cadets were chosen from so many applicants."
+        for index in range(14)
+    )
+    text = (
+        "SPEECH BY PRIME MINISTER MR LEE KUAN YEW\n"
+        "AT THE SAFTI MILITARY INSTITUTE GROUND-BREAKING CEREMONY ON 9 JUNE 1990\n"
+        "AT 6.30 PM\n"
+        "AT THE SINGAPORE BOTANIC GARDENS\n" + prose
+    )
+    head, body = build_corpus.split_letterhead(text)
+    assert "6.30 PM" in head or "6.30 PM" not in body
+    assert body.startswith("Sentence 0")
+    assert "BOTANIC GARDENS" not in body
+
+
 def test_kind_detection(build_corpus):
     assert build_corpus.derive_kind("PRESS CONFERENCE HELD IN BONN", "") == "press conference"
     assert build_corpus.derive_kind("TEXT OF AN INTERVIEW WITH THE PRIME MINISTER", "") == "interview"
