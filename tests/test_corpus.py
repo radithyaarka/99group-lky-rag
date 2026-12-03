@@ -135,6 +135,48 @@ def test_time_below_the_date_is_not_part_of_the_body(build_corpus):
     assert "BOTANIC GARDENS" not in body
 
 
+def test_interviewer_questions_are_removed_from_a_transcript(build_corpus):
+    """A Q&A alternates speakers; only his turns are his words."""
+    text = (
+        "Question : Could I start the ball rolling about China and Africa?\n"
+        "Prime Minister : I talked about the unifying aspect of Portuguese colonialism.\n"
+        "Question : What about the Russians?\n"
+        "Prime Minister : They have their own difficulties.\n" + "He went on at length about it. " * 20
+    )
+    cleaned = build_corpus.clean_text(text)
+    assert "ball rolling" not in cleaned
+    assert "What about the Russians" not in cleaned
+    assert "unifying aspect of Portuguese colonialism" in cleaned
+    assert "They have their own difficulties" in cleaned
+
+
+def test_speaker_labels_do_not_start_a_quote(build_corpus):
+    text = "Prime Minister : The press has a role.\nQuestion : Which role?\nPrime Minister : A local one.\n"
+    cleaned = build_corpus.clean_text(text)
+    assert "PM :" not in cleaned
+    assert not cleaned.lstrip().startswith("Prime Minister")
+    assert "The press has a role." in cleaned
+
+
+def test_a_page_number_at_the_head_of_a_line_is_dropped(build_corpus):
+    cleaned = build_corpus.clean_text("7 But there must continue to be some accepted method of adjustment here.")
+    assert not cleaned.startswith("7 ")
+    assert cleaned.startswith("But there must continue")
+
+
+def test_a_year_at_the_head_of_a_sentence_is_kept(build_corpus):
+    """The page-number cleaner must not eat a year that opens a sentence."""
+    cleaned = build_corpus.clean_text("1965 was the year the separation happened, and we did not choose it.")
+    assert cleaned.startswith("1965")
+
+
+def test_a_sentence_split_by_a_paragraph_break_is_rejoined(build_corpus):
+    sentences = ["Our future depends on", "trust between the races, which is not easy."]
+    joined = build_corpus.join_split_sentences(sentences)
+    assert len(joined) == 1
+    assert joined[0].startswith("Our future depends on trust")
+
+
 def test_kind_detection(build_corpus):
     assert build_corpus.derive_kind("PRESS CONFERENCE HELD IN BONN", "") == "press conference"
     assert build_corpus.derive_kind("TEXT OF AN INTERVIEW WITH THE PRIME MINISTER", "") == "interview"

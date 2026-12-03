@@ -105,17 +105,83 @@ def strip_tables(text: str) -> str:
     return "\n".join(line for position, line in enumerate(lines) if not drop[position])
 
 
+# Speaker labels in the transcript of a Q&A, press conference or interview. The
+# label itself is not his words, and the question that carries one belongs to the
+# interviewer: quoting "Question : Could I start the ball rolling..." as Lee Kuan
+# Yew is wrong. Both are removed; answers keep their text.
+SPEAKER_LABEL = re.compile(
+    r"(?:^|\n)[ \t]*(?:"
+    r"Question(?:er)?|Q|A|PM|Prime\s+Minister|Mr\.?\s+Lee|LKY|"
+    r"Interviewer|Press|Voice|Davies|Bonavia|Derek|David|Mr\s+Derek|Mr\s+Bonavia|"
+    r"Moderator|Chairman|Audience|Delegate"
+    r")[ \t]*:[ \t]*",
+    re.IGNORECASE,
+)
+# A question is the label plus the interrogative sentence that follows it. It runs
+# until the next label, so the answer that follows is left untouched.
+QUESTION_LABEL = re.compile(
+    r"(?:^|\n)[ \t]*(?:Question(?:er)?|Q|Interviewer|Press|Voice|Moderator|Chairman|"
+    r"Audience|Delegate)[ \t]*:[ \t]*",
+    re.IGNORECASE,
+)
+
+
+def strip_interviewer_questions(text: str) -> str:
+    """Remove the interviewer's questions from a Q&A transcript.
+
+    In a Q&A every other turn belongs to the interviewer. Those turns are inside the
+    document, so without this they get indexed and quoted as his own words ("Question :
+    Could I start the ball rolling about China and Africa?"). The answer after the
+    label is his, so the cut stops at the next speaker label.
+    """
+    pieces: list[str] = []
+    position = 0
+    for match in QUESTION_LABEL.finditer(text):
+        if match.start() < position:
+            continue
+        pieces.append(text[position: match.start()])
+        # Skip the question: everything up to the next speaker label.
+        following = SPEAKER_LABEL.search(text, match.end())
+        position = following.start() if following else len(text)
+    pieces.append(text[position:])
+    return "".join(pieces)
+
+
+def strip_speaker_labels(text: str) -> str:
+    """Drop the remaining labels (his own turns) but keep the words after them."""
+    return SPEAKER_LABEL.sub(lambda m: "\n" if m.group(0).startswith("\n") else "", text)
+
+
+def strip_page_numbers(text: str) -> str:
+    """A page number left at the head of a line, e.g. "7 But there must continue...".
+
+    Only a short number at the very start of a line followed by a capital and a long
+    run of words is treated this way, so "1965 was the year..." survives: a year is
+    four digits, and the guard also rejects a line that is mostly figures.
+    """
+    lines = []
+    for line in text.split("\n"):
+        match = re.match(r"^\s*(\d{1,3})\s+([A-Z].*)$", line)
+        if match and int(match.group(1)) <= 400 and len(match.group(2).split()) >= 6:
+            line = match.group(2)
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def clean_text(raw: str) -> str:
     text = raw.translate(SMART_QUOTES).replace("\x00", " ")
     text = text.replace("\f", "\n").replace("\r\n", "\n").replace("\r", "\n")
     # Before the internal filename is stripped: it is what closes a table block.
     text = strip_tables(text)
+    text = strip_interviewer_questions(text)
+    text = strip_speaker_labels(text)
     text = INTERNAL_FILENAME.sub("", text)
     text = PAGE_NUMBER_LINE.sub("", text)
     text = EMBARGO_LINE.sub("", text)
     text = FILING_CODE.sub("", text)
     text = RELEASE_LINE.sub("", text)
     text = STENOGRAPHER_NOTE.sub(" ", text)
+    text = strip_page_numbers(text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     # PDF extraction hard-wraps mid-sentence; rejoin what is obviously one sentence.
@@ -538,6 +604,30 @@ def split_sentences(text: str) -> list[str]:
     return [s for s in sentences if s]
 
 
+def join_split_sentences(sentences: list[str]) -> list[str]:
+    """Reattach a sentence that a paragraph break cut in half.
+
+    The PDF puts a blank line mid-sentence often enough that treating each paragraph
+    as its own set of sentences leaves fragments: "trust decides whether in the next
+    ten years..." reads as a sentence of its own and, quoted, begins in the middle of
+    a thought. A fragment is recognisable because it opens with a lower-case letter
+    and follows a sentence that has not ended yet.
+    """
+    joined: list[str] = []
+    for sentence in sentences:
+        stripped = sentence.strip()
+        if not stripped:
+            continue
+        opens_lower = stripped[0].islower()
+        if joined and opens_lower and not joined[-1].rstrip().endswith((".", "?", "!", ":")):
+            joined[-1] = f"{joined[-1].rstrip()} {stripped}"
+        elif joined and opens_lower and joined[-1].rstrip().endswith((",", "and", "but", "or")):
+            joined[-1] = f"{joined[-1].rstrip()} {stripped}"
+        else:
+            joined.append(stripped)
+    return joined
+
+
 def chunk_document(doc_id: str, body: str) -> list[dict]:
     """Pack whole sentences into ~TARGET_CHUNK_WORDS chunks.
 
@@ -549,6 +639,7 @@ def chunk_document(doc_id: str, body: str) -> list[dict]:
     sentences: list[str] = []
     for paragraph in paragraphs:
         sentences.extend(split_sentences(paragraph))
+    sentences = join_split_sentences(sentences)
 
     chunks: list[dict] = []
     current: list[str] = []

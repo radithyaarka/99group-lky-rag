@@ -11,9 +11,17 @@ Metrics, chosen because each one maps to a failure a reader would notice:
   * abstention  -- for questions the corpus cannot answer, the share where the bot
                    declined. A grounded bot that guesses is the worst outcome for
                    an archive.
+  * paraphrase  -- the same corpus asked in a reader's words. Scored separately from
+                   the answerable set, because a retriever that only matches his own
+                   vocabulary passes the first group and fails this one.
 
-The threshold sweep exists because MIN_SCORE in answer.py is a constant; this
+The threshold sweep exists because MIN_COVERAGE in answer.py is a constant; this
 reports what it costs before it is fixed rather than after.
+
+The run is retrieval-only and therefore offline. The generated mode is not scored
+here: it needs an API key, it is non-deterministic, and what it adds is phrasing
+rather than retrieval, so the numbers below are the floor rather than the whole
+system. `tests/test_rag.py` covers the model path with a stand-in.
 """
 
 from __future__ import annotations
@@ -50,10 +58,14 @@ def evaluate(depth: int, limit: int = 8) -> dict:
     declined_when_should_answer = 0
     details: list[dict] = []
 
-    answerable = [row for row in rows if row["answerable"]]
-    unanswerable = [row for row in rows if not row["answerable"]]
+    def kind_of(row: dict) -> str:
+        return row.get("kind") or ("answerable" if row["answerable"] else "unanswerable")
 
-    for row in answerable:
+    # Retrieval recall only makes sense where one record is the right one.
+    judged = [row for row in rows if row["expected_doc_ids"]]
+    unanswerable = [row for row in rows if kind_of(row) == "unanswerable"]
+
+    for row in judged:
         hits = retriever.search(row["question"], limit=limit)
         doc_ids = [hit.doc_id for hit in hits]
         rank = next((i for i, doc in enumerate(doc_ids) if doc in row["expected_doc_ids"]), None)
@@ -70,6 +82,7 @@ def evaluate(depth: int, limit: int = 8) -> dict:
         details.append(
             {
                 "id": row["id"],
+                "kind": kind_of(row),
                 "question": row["question"],
                 "expected": row["expected_doc_ids"],
                 "rank": None if rank is None else rank + 1,
@@ -79,6 +92,27 @@ def evaluate(depth: int, limit: int = 8) -> dict:
             }
         )
 
+    # Paraphrase questions have no single right record; only grounding is scored.
+    by_kind: dict[str, list[dict]] = {}
+    for row in rows:
+        if row in judged:
+            continue
+        hits = retriever.search(row["question"], limit=limit)
+        answer = build_extractive(row["question"], hits, limit=5, retriever=retriever)
+        kind = kind_of(row)
+        by_kind.setdefault(kind, []).append(
+            {
+                "id": row["id"],
+                "kind": kind,
+                "question": row["question"],
+                "grounded": answer.grounded,
+                "confidence": answer.confidence,
+                "answer": answer.answer[:220],
+            }
+        )
+        if row["answerable"] and not answer.grounded:
+            declined_when_should_answer += 1
+
     for row in unanswerable:
         hits = retriever.search(row["question"], limit=limit)
         answer = build_extractive(row["question"], hits, limit=5, retriever=retriever)
@@ -86,29 +120,32 @@ def evaluate(depth: int, limit: int = 8) -> dict:
             declined_correctly += 1
         else:
             answered_when_should_not += 1
-        details.append(
-            {
-                "id": row["id"],
-                "question": row["question"],
-                "expected": [],
-                "rank": None,
-                "top": [hit.doc_id for hit in hits[:3]],
-                "grounded": answer.grounded,
-                "confidence": answer.confidence,
-            }
-        )
 
-    n_answerable = len(answerable) or 1
+    n_judged = len(judged) or 1
     n_unanswerable = len(unanswerable) or 1
+    paraphrase = by_kind.get("paraphrase", [])
+    personal = by_kind.get("personal", [])
+
     return {
         "depth": depth,
         "questions": len(rows),
-        "recall": {f"recall@{k}": round(recall[k] / n_answerable, 3) for k in DEPTHS},
-        "mrr": round(sum(reciprocal_ranks) / n_answerable, 3),
+        "counts": {
+            "answerable": len([r for r in rows if kind_of(r) == "answerable"]),
+            "paraphrase": len(paraphrase),
+            "unanswerable": len([r for r in rows if kind_of(r) == "unanswerable"]),
+            "personal": len(personal),
+        },
+        "recall": {f"recall@{k}": round(recall[k] / n_judged, 3) for k in DEPTHS},
+        "mrr": round(sum(reciprocal_ranks) / n_judged, 3),
         "abstention_accuracy": round(declined_correctly / n_unanswerable, 3),
         "false_answers": answered_when_should_not,
         "false_declines": declined_when_should_answer,
+        "paraphrase_grounded": sum(1 for r in paraphrase if r["grounded"]),
+        "paraphrase_total": len(paraphrase),
+        "personal_grounded": sum(1 for r in personal if r["grounded"]),
+        "personal_total": len(personal),
         "details": details,
+        "by_kind": by_kind,
     }
 
 
@@ -130,7 +167,12 @@ def threshold_sweep() -> list[dict]:
             answer_module.MIN_COVERAGE = threshold
             kept = 0
             declined = 0
-            for row in rows:
+            # Only the two groups the threshold is supposed to trade between. Personal
+            # questions are excluded: the extractive layer cannot tell them from a
+            # policy question, so folding them in would make the net look better than
+            # it is by counting a failure as a successful decline.
+            judged = [row for row in rows if (row.get("kind") or "") in ("answerable", "unanswerable")]
+            for row in judged:
                 hits = retriever.search(row["question"], limit=8)
                 result = build_extractive(row["question"], hits, limit=5, retriever=retriever)
                 if row["answerable"]:
@@ -141,9 +183,9 @@ def threshold_sweep() -> list[dict]:
                 {
                     "min_coverage": threshold,
                     "answerable_answered": kept,
-                    "answerable_total": sum(1 for row in rows if row["answerable"]),
+                    "answerable_total": sum(1 for row in judged if row["answerable"]),
                     "unanswerable_declined": declined,
-                    "unanswerable_total": sum(1 for row in rows if not row["answerable"]),
+                    "unanswerable_total": sum(1 for row in judged if not row["answerable"]),
                 }
             )
     finally:
@@ -175,16 +217,18 @@ def unseen_term_report() -> list[dict]:
 
 
 def write_report(payload: dict, sweep: list[dict], unseen: list[dict]) -> None:
-    answerable = sum(1 for row in unseen if row["answerable"])
-    unanswerable = len(unseen) - answerable
+    counts = payload["counts"]
     lines = [
         "# Evaluation results",
         "",
-        f"Generated by `python scripts/run_eval.py`. The set is {answerable} answerable questions,",
-        f"each written against one specific transcript, plus {unanswerable} questions the corpus",
-        "genuinely cannot answer.",
+        "Generated by `python scripts/run_eval.py` and retrieval-only, so it runs without a key.",
         "",
-        "## Retrieval",
+        f"The set is {counts['answerable']} answerable questions (each written against one specific",
+        f"transcript), {counts['paraphrase']} asked in a reader's words rather than his,",
+        f"{counts['unanswerable']} the corpus genuinely cannot answer, and {counts['personal']} about",
+        "the man rather than his policies.",
+        "",
+        "## Retrieval (answerable set only)",
         "",
         "| Metric | Value |",
         "| --- | --- |",
@@ -202,6 +246,40 @@ def write_report(payload: dict, sweep: list[dict], unseen: list[dict]) -> None:
         f"| Abstention accuracy (unanswerable declined) | {payload['abstention_accuracy']:.3f} |",
         f"| False answers (should have declined) | {payload['false_answers']} |",
         f"| False declines (should have answered) | {payload['false_declines']} |",
+        f"| Paraphrase answered | {payload['paraphrase_grounded']}/{payload['paraphrase_total']} |",
+        f"| Personal questions wrongly answered | {payload['personal_grounded']}/{payload['personal_total']} |",
+        "",
+        "The paraphrase row is the honest measure of the retriever: the answerable set is",
+        "phrased with his own vocabulary, and a lexical index is expected to do well there.",
+        "",
+        "The personal row is a failure count, not a score. These questions are about the man,",
+        "and the corpus is speeches, so it records what he argued in public rather than what he",
+        "felt. Every one that the *extractive* mode answers is a confident wrong answer:",
+        '"What did your mother mean to you?" is answered with "I do not mean extra benefits or',
+        'wages", because the words overlap and the meaning does not. The generated mode declines',
+        "these, which is the clearest thing the model adds to this pipeline: judging whether",
+        "evidence answers the question is not a lexical operation.",
+        "",
+        "## Paraphrase questions",
+        "",
+        "| id | grounded | question |",
+        "| --- | --- | --- |",
+    ]
+    for row in payload["by_kind"].get("paraphrase", []):
+        lines.append(f"| {row['id']} | {'yes' if row['grounded'] else 'no'} | {row['question']} |")
+
+    if payload["by_kind"].get("personal"):
+        lines += [
+            "",
+            "## Personal questions",
+            "",
+            "| id | grounded | question |",
+            "| --- | --- | --- |",
+        ]
+        for row in payload["by_kind"]["personal"]:
+            lines.append(f"| {row['id']} | {'yes' if row['grounded'] else 'no'} | {row['question']} |")
+
+    lines += [
         "",
         "## Threshold sweep",
         "",
@@ -264,6 +342,8 @@ def main() -> int:
     print("threshold sweep:", [
         (r["min_coverage"], r["answerable_answered"], r["unanswerable_declined"]) for r in sweep
     ])
+    print(f"paraphrase grounded {payload['paraphrase_grounded']}/{payload['paraphrase_total']}   "
+          f"personal grounded {payload['personal_grounded']}/{payload['personal_total']}")
     return 0
 
 

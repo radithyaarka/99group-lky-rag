@@ -191,7 +191,39 @@ button.primary:disabled { cursor: progress; opacity: 0.6; }
 
 /* Answer ------------------------------------------------------------- */
 
-.answer { margin-top: var(--s6); }
+.hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  margin: var(--s3) 0 0;
+  max-width: 72ch;
+}
+
+.thread { margin-top: var(--s9); }
+
+.turn {
+  padding: var(--s4) 0 var(--s6);
+  border-top: 1px solid var(--line-strong);
+}
+
+.turn:first-child { border-top: none; padding-top: 0; }
+
+.asked {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  margin: 0 0 var(--s3);
+}
+
+.asked::before {
+  content: "You asked — ";
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 10px;
+}
+
+.turn.pending .prose { color: var(--ink-faint); font-size: 17px; }
 
 .verdict {
   display: flex;

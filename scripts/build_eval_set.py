@@ -1,12 +1,19 @@
 """Build a labelled evaluation set from the corpus.
 
-Two kinds of question:
+Four kinds of question, because they fail in different ways:
 
   * answerable -- written against a specific speech, with the doc_id recorded as
-    ground truth. These measure whether retrieval finds the right record, not
-    whether a model can write prose.
-  * unanswerable -- topics the corpus genuinely does not cover. A grounded bot
-    must decline these; a bot that always answers fails them.
+    ground truth. These measure whether retrieval finds the right record.
+  * paraphrase -- the same corpus, asked the way a reader would ask it rather than
+    the way a speech phrases it ("Why does Singapore succeed economically?"). A
+    retriever that only matches his vocabulary looks perfect on the first group and
+    fails this one, so the two are scored separately.
+  * unanswerable -- topics the corpus genuinely does not cover. A grounded bot must
+    decline these; a bot that always answers fails them.
+  * personal -- questions about his life. These are the honest limit of a corpus
+    built from speeches: the archive records what he argued in public, not what he
+    felt. They are included so the report states that limit with a number instead of
+    leaving a reader to discover it.
 
 The questions are written by hand so they use natural wording rather than the
 corpus's own phrasing, which is what makes the retrieval number meaningful.
@@ -125,6 +132,31 @@ UNANSWERABLE: list[tuple[str, str]] = [
     ("What did he think about electric vehicles?", "Not covered in these transcripts."),
 ]
 
+# The same corpus asked in a reader's words rather than his. No expected doc_id:
+# several speeches could answer each of these, so only whether the answer is
+# grounded and whether it is in his voice can be scored.
+PARAPHRASE: list[str] = [
+    "Why does Singapore succeed economically?",
+    "How do you keep a small country safe?",
+    "What makes a good leader?",
+    "Why should people learn two languages?",
+    "What did you think of the press?",
+    "How did you deal with the communists?",
+    "What is the purpose of education?",
+    "How should a government treat different races?",
+]
+
+# Questions about the man rather than his policies. A corpus of speeches cannot
+# answer most of these, and saying so plainly is the correct behaviour.
+PERSONAL: list[str] = [
+    "What was your childhood like during the Japanese occupation?",
+    "How did you meet your wife?",
+    "What did you study at university?",
+    "What do you miss most about your wife?",
+    "What is your greatest regret?",
+    "What did your mother mean to you?",
+]
+
 
 def main() -> int:
     rows: list[dict] = []
@@ -133,6 +165,7 @@ def main() -> int:
             {
                 "id": f"a{len(rows) + 1:02d}",
                 "question": question,
+                "kind": "answerable",
                 "answerable": True,
                 "expected_doc_ids": [doc_id],
                 "note": note,
@@ -143,9 +176,32 @@ def main() -> int:
             {
                 "id": f"u{len(rows) + 1:02d}",
                 "question": question,
+                "kind": "unanswerable",
                 "answerable": False,
                 "expected_doc_ids": [],
                 "note": note,
+            }
+        )
+    for question in PARAPHRASE:
+        rows.append(
+            {
+                "id": f"p{len(rows) + 1:02d}",
+                "question": question,
+                "kind": "paraphrase",
+                "answerable": True,
+                "expected_doc_ids": [],
+                "note": "Several speeches could answer this; only grounding is scored.",
+            }
+        )
+    for question in PERSONAL:
+        rows.append(
+            {
+                "id": f"m{len(rows) + 1:02d}",
+                "question": question,
+                "kind": "personal",
+                "answerable": False,
+                "expected_doc_ids": [],
+                "note": "About the man, not his policies; a speeches corpus may not cover it.",
             }
         )
 
@@ -153,7 +209,10 @@ def main() -> int:
     with OUT.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(f"wrote {len(rows)} questions ({len(ANSWERABLE)} answerable, {len(UNANSWERABLE)} unanswerable) -> {OUT}")
+    print(
+        f"wrote {len(rows)} questions ({len(ANSWERABLE)} answerable, {len(PARAPHRASE)} paraphrase, "
+        f"{len(UNANSWERABLE)} unanswerable, {len(PERSONAL)} personal) -> {OUT}"
+    )
     return 0
 
 

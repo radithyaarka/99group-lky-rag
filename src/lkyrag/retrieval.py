@@ -274,15 +274,23 @@ class Retriever:
 
         order = sorted(range(self._n), key=lambda i: (-scores[i], self.chunk_ids[i]))
         results: list[Passage] = []
-        for index in order[: limit * 2]:
+        seen_chunks: set[str] = set()
+        for index in order[: limit * 3]:
             if scores[index] <= 0:
                 break
+            chunk_id = self.chunk_ids[index]
+            # The corpus has one entry per chunk, but a duplicated line in a JSONL
+            # file would otherwise appear twice and silently halve the passages the
+            # model gets to read.
+            if chunk_id in seen_chunks:
+                continue
+            seen_chunks.add(chunk_id)
             doc = self.documents.get(self.doc_id_of[index])
             if doc is None:
                 continue
             results.append(
                 Passage(
-                    chunk_id=self.chunk_ids[index],
+                    chunk_id=chunk_id,
                     doc_id=doc.id,
                     title=doc.title,
                     date=doc.date,

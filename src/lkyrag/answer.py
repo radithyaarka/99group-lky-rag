@@ -95,11 +95,17 @@ def select_quote(passage: Passage, query_terms: set[str]) -> tuple[str, float]:
 
     window = [best]
     # Extend by one neighbour in whichever direction scores better, so a claim and
-    # the sentence that supports it stay together.
+    # the sentence that supports it stay together. A neighbour is only taken if it
+    # is a whole sentence of its own: a fragment that starts mid-thought reads as a
+    # non-sequitur in a quotation.
     for _ in range(MAX_QUOTE_SENTENCES - 1):
         left = scored[window[0].position - 1] if window[0].position > 0 else None
         right = scored[window[-1].position + 1] if window[-1].position + 1 < len(scored) else None
-        candidates = [c for c in (left, right) if c is not None and c.score > 0]
+        candidates = [
+            c
+            for c in (left, right)
+            if c is not None and c.score > 0 and _is_whole_sentence(c.text)
+        ]
         if not candidates:
             break
         chosen = max(candidates, key=lambda c: c.score)
@@ -110,6 +116,23 @@ def select_quote(passage: Passage, query_terms: set[str]) -> tuple[str, float]:
     if len(words) > MAX_ANSWER_WORDS:
         quote = " ".join(words[:MAX_ANSWER_WORDS]).rstrip(",;:") + " ..."
     return quote, best.score
+
+
+def _is_whole_sentence(sentence: str) -> bool:
+    """False for the debris a PDF leaves behind: a sentence that never had a start.
+
+    A line that opens lower-case or with an unmatched closing quote is the tail of
+    something that began in the previous paragraph. Quoted on its own it looks like
+    his sentence started in the middle of a thought.
+    """
+    stripped = sentence.strip()
+    if not stripped:
+        return False
+    if stripped[0].islower():
+        return False
+    if stripped[0] in "\"')]}":
+        return False
+    return True
 
 
 def _confidence(passages: list[Passage], evidence: list[Evidence]) -> float:
@@ -236,6 +259,18 @@ def build_extractive(question: str, passages: list[Passage], limit: int, retriev
     # Order by how well the quoted sentences answer, not by the chunk's BM25
     # score, so the lead quote is the most on-point one in the corpus.
     ranked.sort(key=lambda item: (-item[0], -item[1].score, item[1].chunk_id))
+
+    # One quotation per record. Two chunks of the same speech carry the same
+    # citation, so showing both looks like a duplicate to a reader even when the
+    # sentences differ.
+    seen_docs: set[str] = set()
+    unique: list[tuple[float, Passage, str]] = []
+    for item in ranked:
+        if item[1].doc_id in seen_docs:
+            continue
+        seen_docs.add(item[1].doc_id)
+        unique.append(item)
+    ranked = unique
 
     # Keep only evidence that competes with the best passage. Retrieval always
     # returns `limit` chunks, and the tail is usually on the same subject only

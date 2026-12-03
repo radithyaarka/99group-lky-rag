@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>What would Lee Kuan Yew do?</title>
-  <meta name="description" content="Answers to policy questions, grounded in 43 transcripts of Lee Kuan Yew's speeches and press conferences, 1959 to 1995." />
+  <meta name="description" content="Ask Lee Kuan Yew a question. Retrieval over 43 archived transcripts, answered in his voice, with every claim tied to the record it came from." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,10 +18,10 @@
       <p class="issue">99 Group · Section 3 · Retrieval-grounded archive</p>
       <h1>What would<br />Lee Kuan Yew do?</h1>
       <p class="lede">
-        Ask a policy question. The answer is assembled from his own sentences in
-        {{ stats.documents }} transcripts held by the National Archives of Singapore,
-        and every quote links back to the record it came from. If the archive does not
-        answer it, the bot says so rather than guessing.
+        Ask a question across life, geopolitics or history and he answers in his own voice,
+        from {{ stats.documents }} transcripts held by the National Archives of Singapore.
+        Every claim is tied to the record it came from. Where the archive says nothing, he
+        says so instead of guessing.
       </p>
     </header>
 
@@ -30,34 +30,29 @@
       <div><b>{{ "{:,}".format(stats.words) }}</b>words</div>
       <div><b>{{ stats.chunks }}</b>retrieval passages</div>
       <div><b>{{ stats.first_year }}–{{ stats.last_year }}</b>years covered</div>
-      <div><b>{{ "{:,}".format(stats.kinds.get("speech", 0) + stats.kinds.get("address", 0)) }}</b>speeches and addresses</div>
+      <div><b>{{ "model" if stats.llm_available else "offline" }}</b>{{ stats.model or "his own words" }}</div>
     </div>
 
     <section class="ask">
       <label for="question">Your question</label>
       <div class="ask-row">
-        <textarea id="question" rows="2" placeholder="What did he say about the role of the press?"></textarea>
+        <textarea id="question" rows="2" placeholder="What did you think of the press?"></textarea>
         <button class="primary" id="ask" type="button">Ask</button>
       </div>
       <div class="suggestions" id="suggestions">
-        <button class="chip" type="button">Why English as the working language?</button>
-        <button class="chip" type="button">The role of the press</button>
-        <button class="chip" type="button">National Service and SAFTI</button>
-        <button class="chip" type="button">Bilingualism and the mother tongue</button>
-        <button class="chip" type="button">The Speak Mandarin Campaign</button>
+        <button class="chip" type="button">Do you think the press should be free?</button>
+        <button class="chip" type="button">Why does a small country need National Service?</button>
+        <button class="chip" type="button">What makes a good leader?</button>
+        <button class="chip" type="button">Why should people learn two languages?</button>
+        <button class="chip" type="button">What did you say about cryptocurrency?</button>
       </div>
+      <p class="hint" id="hint">
+        Follow-up questions work in this conversation; earlier turns are used only to
+        understand what you are referring to.
+      </p>
     </section>
 
-    <section class="answer" id="answer" hidden aria-live="polite">
-      <div class="verdict">
-        <span class="badge" id="badge"></span>
-        <span id="confidence"></span>
-        <span id="mode"></span>
-      </div>
-      <p class="prose" id="prose"></p>
-      <p class="note" id="note" hidden></p>
-      <ol class="evidence" id="evidence"></ol>
-    </section>
+    <section class="thread" id="thread" aria-live="polite"></section>
 
     <div class="section-head">
       <h2>The archive</h2>
@@ -75,22 +70,20 @@
     </ul>
 
     <footer>
-      Every passage is quoted verbatim from the National Archives of Singapore.
-      The corpus is 43 transcripts, so absence of evidence here is not evidence of absence:
-      he spoke far more often than this archive covers.
+      Every quotation is reproduced verbatim from the National Archives of Singapore.
+      The corpus is {{ stats.documents }} transcripts, so absence of evidence here is not
+      evidence of absence: he spoke far more often than this archive covers.
     </footer>
   </main>
 
   <script>
     const questionEl = document.getElementById("question");
     const askButton = document.getElementById("ask");
-    const answerEl = document.getElementById("answer");
-    const badgeEl = document.getElementById("badge");
-    const confidenceEl = document.getElementById("confidence");
-    const modeEl = document.getElementById("mode");
-    const proseEl = document.getElementById("prose");
-    const noteEl = document.getElementById("note");
-    const evidenceEl = document.getElementById("evidence");
+    const threadEl = document.getElementById("thread");
+    const hintEl = document.getElementById("hint");
+
+    const MAX_HISTORY = 6;
+    const history = [];
 
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, (char) => ({
@@ -98,8 +91,9 @@
       })[char]);
     }
 
-    function renderEvidence(items) {
-      evidenceEl.innerHTML = items.map((item) => `
+    function evidenceHtml(items) {
+      if (!items.length) return "";
+      const rows = items.map((item) => `
         <li>
           <div class="source">
             <span>${escapeHtml(item.date)}</span>
@@ -109,6 +103,40 @@
           <blockquote>${escapeHtml(item.quote)}</blockquote>
         </li>
       `).join("");
+      return `<ol class="evidence">${rows}</ol>`;
+    }
+
+    function turnHtml(question, data) {
+      const grounded = data.grounded;
+      const badge = grounded ? "Grounded" : "Declined";
+      const why = grounded
+        ? `${Math.round(data.confidence * 100)}% confidence`
+        : "the archive does not answer this";
+      const mode = data.mode === "generated"
+        ? (data.model || "model")
+        : "his own words";
+      return `
+        <article class="turn">
+          <p class="asked">${escapeHtml(question)}</p>
+          <div class="verdict">
+            <span class="badge ${grounded ? "good" : "bad"}">${badge}</span>
+            <span>${escapeHtml(why)}</span>
+            <span>${escapeHtml(mode)}</span>
+          </div>
+          <p class="prose${grounded ? "" : " declined"}">${escapeHtml(data.answer)}</p>
+          ${data.note ? `<p class="note">${escapeHtml(data.note)}</p>` : ""}
+          ${evidenceHtml(data.evidence || [])}
+        </article>
+      `;
+    }
+
+    function pendingHtml(question) {
+      return `
+        <article class="turn pending">
+          <p class="asked">${escapeHtml(question)}</p>
+          <p class="prose">Reading the archive…</p>
+        </article>
+      `;
     }
 
     async function ask(text) {
@@ -117,38 +145,30 @@
 
       askButton.disabled = true;
       askButton.textContent = "Reading…";
+      hintEl.hidden = true;
+      threadEl.insertAdjacentHTML("beforeend", pendingHtml(question));
+      const pending = threadEl.lastElementChild;
+      pending.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
       try {
         const response = await fetch("/api/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, limit: 5 }),
+          body: JSON.stringify({ question, limit: 5, mode: "generated", history }),
         });
         if (!response.ok) throw new Error(`Request failed (${response.status})`);
         const data = await response.json();
 
-        answerEl.hidden = false;
-        badgeEl.textContent = data.grounded ? "Grounded" : "Declined";
-        badgeEl.className = "badge " + (data.grounded ? "good" : "bad");
-        confidenceEl.textContent = data.grounded
-          ? `${Math.round(data.confidence * 100)}% confidence`
-          : "no supporting passage";
-        modeEl.textContent = data.mode === "generated" ? `model: ${data.model}` : "his own words";
-        proseEl.textContent = data.answer;
-        proseEl.className = "prose" + (data.grounded ? "" : " declined");
-        noteEl.hidden = !data.note;
-        noteEl.textContent = data.note || "";
-        renderEvidence(data.evidence);
-        answerEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        pending.outerHTML = turnHtml(question, data);
+        history.push({ question, answer: data.answer });
+        if (history.length > MAX_HISTORY) history.shift();
+        questionEl.value = "";
       } catch (error) {
-        answerEl.hidden = false;
-        badgeEl.textContent = "Error";
-        badgeEl.className = "badge bad";
-        confidenceEl.textContent = "";
-        modeEl.textContent = "";
-        proseEl.textContent = "The request failed. Is the server running?";
-        proseEl.className = "prose declined";
-        noteEl.hidden = true;
-        evidenceEl.innerHTML = "";
+        pending.outerHTML = `
+          <article class="turn">
+            <p class="asked">${escapeHtml(question)}</p>
+            <p class="prose declined">The request failed. Is the server running?</p>
+          </article>`;
       } finally {
         askButton.disabled = false;
         askButton.textContent = "Ask";
@@ -161,7 +181,6 @@
     });
     document.querySelectorAll("#suggestions .chip").forEach((chip) => {
       chip.addEventListener("click", () => {
-        questionEl.value = chip.textContent;
         ask(chip.textContent);
       });
     });

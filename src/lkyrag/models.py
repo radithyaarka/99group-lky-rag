@@ -9,15 +9,28 @@ from pydantic import BaseModel, Field
 Mode = Literal["extractive", "generated"]
 
 
+class Turn(BaseModel):
+    """One earlier exchange, so a follow-up ("what about in 1980?") has a referent."""
+
+    question: str = Field(max_length=500)
+    answer: str = Field(max_length=4000)
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     limit: int = Field(default=5, ge=1, le=10)
     mode: Mode = Field(
-        default="extractive",
+        default="generated",
         description=(
-            "'extractive' quotes Lee Kuan Yew's own sentences and needs no API key. "
-            "'generated' has a model write an answer from the same passages and requires a key."
+            "'generated' lets a model answer in Lee Kuan Yew's voice from the retrieved "
+            "passages; it needs an API key and falls back to 'extractive' without one. "
+            "'extractive' quotes his own sentences and needs nothing."
         ),
+    )
+    history: list[Turn] = Field(
+        default_factory=list,
+        max_length=6,
+        description="Earlier turns, oldest first, used only to resolve references in the question.",
     )
 
 
@@ -61,3 +74,4 @@ class Stats(BaseModel):
     last_year: int
     kinds: dict[str, int]
     llm_available: bool
+    model: str | None = None

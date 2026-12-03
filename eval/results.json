@@ -1,18 +1,29 @@
 {
   "depth": 5,
-  "questions": 25,
+  "questions": 39,
+  "counts": {
+    "answerable": 18,
+    "paraphrase": 8,
+    "unanswerable": 7,
+    "personal": 6
+  },
   "recall": {
     "recall@1": 0.667,
     "recall@3": 0.889,
-    "recall@5": 0.944
+    "recall@5": 1.0
   },
-  "mrr": 0.782,
+  "mrr": 0.784,
   "abstention_accuracy": 0.857,
   "false_answers": 1,
-  "false_declines": 0,
+  "false_declines": 1,
+  "paraphrase_grounded": 7,
+  "paraphrase_total": 8,
+  "personal_grounded": 6,
+  "personal_total": 6,
   "details": [
     {
       "id": "a01",
+      "kind": "answerable",
       "question": "Why did Lee Kuan Yew think English should be Singapore's working language?",
       "expected": [
         "lky19780531a"
@@ -24,10 +35,11 @@
         "lky19880414c"
       ],
       "grounded": true,
-      "confidence": 0.95
+      "confidence": 0.948
     },
     {
       "id": "a02",
+      "kind": "answerable",
       "question": "What did he say about the role of the press and foreign newspapers in Singapore?",
       "expected": [
         "lky19880414c"
@@ -39,10 +51,11 @@
         "lky19951016"
       ],
       "grounded": true,
-      "confidence": 0.907
+      "confidence": 0.911
     },
     {
       "id": "a03",
+      "kind": "answerable",
       "question": "How did he describe the early days of National Service and the SAFTI officer cadets?",
       "expected": [
         "lky19900609"
@@ -54,10 +67,11 @@
         "lky19680915"
       ],
       "grounded": true,
-      "confidence": 0.943
+      "confidence": 0.942
     },
     {
       "id": "a04",
+      "kind": "answerable",
       "question": "What did he say about the People's Association and its grassroots work?",
       "expected": [
         "lky19801129"
@@ -73,6 +87,7 @@
     },
     {
       "id": "a05",
+      "kind": "answerable",
       "question": "What does he say about the threat of communism in the trade unions?",
       "expected": [
         "lky19651015"
@@ -84,10 +99,11 @@
         "lky19651015"
       ],
       "grounded": true,
-      "confidence": 0.861
+      "confidence": 0.833
     },
     {
       "id": "a06",
+      "kind": "answerable",
       "question": "What was his argument about bilingualism and the mother tongue?",
       "expected": [
         "lky19780531a"
@@ -103,6 +119,7 @@
     },
     {
       "id": "a07",
+      "kind": "answerable",
       "question": "How did he explain the need for a strong defence and the volunteer corps?",
       "expected": [
         "lky19651108"
@@ -114,10 +131,11 @@
         "lky19900609"
       ],
       "grounded": true,
-      "confidence": 0.919
+      "confidence": 0.854
     },
     {
       "id": "a08",
+      "kind": "answerable",
       "question": "What did he say about the separation from Malaysia and the years of merger?",
       "expected": [
         "lky19660825a"
@@ -133,6 +151,7 @@
     },
     {
       "id": "a09",
+      "kind": "answerable",
       "question": "What did he say about Singapore's relations with China and the visit to Beijing?",
       "expected": [
         "lky19801113b"
@@ -141,13 +160,14 @@
       "top": [
         "lky19801113b",
         "lky19801113b",
-        "lky19700925b"
+        "lky19900811"
       ],
       "grounded": true,
-      "confidence": 0.901
+      "confidence": 0.956
     },
     {
       "id": "a10",
+      "kind": "answerable",
       "question": "What did he say about the need to restructure the economy and work attitudes?",
       "expected": [
         "lky19800815"
@@ -163,21 +183,23 @@
     },
     {
       "id": "a11",
+      "kind": "answerable",
       "question": "How did he describe the university and the need for graduate education?",
       "expected": [
         "lky19670619"
       ],
-      "rank": 6,
+      "rank": 5,
       "top": [
         "lky19900717",
         "lky19661227",
         "lky19911026"
       ],
       "grounded": true,
-      "confidence": 0.868
+      "confidence": 0.866
     },
     {
       "id": "a12",
+      "kind": "answerable",
       "question": "What did he say about the Speak Mandarin Campaign and Chinese dialects?",
       "expected": [
         "lky19891003"
@@ -189,10 +211,11 @@
         "lky19780531a"
       ],
       "grounded": true,
-      "confidence": 0.983
+      "confidence": 0.982
     },
     {
       "id": "a13",
+      "kind": "answerable",
       "question": "What did he say about law and the legal profession in Singapore?",
       "expected": [
         "lky19900831"
@@ -204,10 +227,11 @@
         "lky19800520a"
       ],
       "grounded": true,
-      "confidence": 0.865
+      "confidence": 0.932
     },
     {
       "id": "a14",
+      "kind": "answerable",
       "question": "What did he say about the Soviet Union and its leadership?",
       "expected": [
         "lky19900216"
@@ -219,10 +243,11 @@
         "lky19900216"
       ],
       "grounded": true,
-      "confidence": 0.842
+      "confidence": 0.848
     },
     {
       "id": "a15",
+      "kind": "answerable",
       "question": "How did he describe the People's Action Party's anniversary and its members?",
       "expected": [
         "lky19900630"
@@ -234,10 +259,11 @@
         "lky19900630"
       ],
       "grounded": true,
-      "confidence": 0.92
+      "confidence": 0.921
     },
     {
       "id": "a16",
+      "kind": "answerable",
       "question": "What did he say about the value of education and teachers for nation-building?",
       "expected": [
         "lky19661227"
@@ -249,10 +275,11 @@
         "lky19661227"
       ],
       "grounded": true,
-      "confidence": 0.806
+      "confidence": 0.803
     },
     {
       "id": "a17",
+      "kind": "answerable",
       "question": "What did he say about Raffles Institution and his own schooling?",
       "expected": [
         "lky19900717"
@@ -264,10 +291,11 @@
         "lky19800326"
       ],
       "grounded": true,
-      "confidence": 0.875
+      "confidence": 0.874
     },
     {
       "id": "a18",
+      "kind": "answerable",
       "question": "How did he argue that Singapore must earn its living through trade and investment?",
       "expected": [
         "lky19900601a"
@@ -279,94 +307,185 @@
         "lky19900524"
       ],
       "grounded": true,
-      "confidence": 0.823
-    },
-    {
-      "id": "u19",
-      "question": "What did Lee Kuan Yew say about cryptocurrency regulation?",
-      "expected": [],
-      "rank": null,
-      "top": [],
-      "grounded": false,
-      "confidence": 0.0
-    },
-    {
-      "id": "u20",
-      "question": "How did he plan to handle climate change adaptation?",
-      "expected": [],
-      "rank": null,
-      "top": [
-        "lky19651108",
-        "lky19901008",
-        "lky19721013"
-      ],
-      "grounded": true,
-      "confidence": 0.818
-    },
-    {
-      "id": "u21",
-      "question": "What was his opinion on the 2011 general election result?",
-      "expected": [],
-      "rank": null,
-      "top": [
-        "lky19700925b",
-        "lky19700925b",
-        "lky19651211c"
-      ],
-      "grounded": false,
-      "confidence": 0.0
-    },
-    {
-      "id": "u22",
-      "question": "What did he say about social media and online falsehoods?",
-      "expected": [],
-      "rank": null,
-      "top": [
-        "lky19880414c",
-        "lky19880414c",
-        "lky19950205"
-      ],
-      "grounded": false,
-      "confidence": 0.0
-    },
-    {
-      "id": "u23",
-      "question": "How did he propose to regulate ride-hailing companies?",
-      "expected": [],
-      "rank": null,
-      "top": [
-        "lky19900524",
-        "lky19800520a",
-        "lky19900601a"
-      ],
-      "grounded": false,
-      "confidence": 0.0
-    },
-    {
-      "id": "u24",
-      "question": "What did he say about Singapore's COVID-19 response?",
-      "expected": [],
-      "rank": null,
-      "top": [
-        "lky19670619",
-        "lky19800520a",
-        "lky19900831"
-      ],
-      "grounded": false,
-      "confidence": 0.0
-    },
-    {
-      "id": "u25",
-      "question": "What did he think about electric vehicles?",
-      "expected": [],
-      "rank": null,
-      "top": [
-        "lky19900524"
-      ],
-      "grounded": false,
-      "confidence": 0.0
+      "confidence": 0.82
     }
   ],
+  "by_kind": {
+    "unanswerable": [
+      {
+        "id": "u19",
+        "kind": "unanswerable",
+        "question": "What did Lee Kuan Yew say about cryptocurrency regulation?",
+        "grounded": false,
+        "confidence": 0.0,
+        "answer": "The words cryptocurrency do not appear anywhere in the 43 transcripts I have, so this is not something Lee Kuan Yew addressed in them. I will not guess what he would have said."
+      },
+      {
+        "id": "u20",
+        "kind": "unanswerable",
+        "question": "How did he plan to handle climate change adaptation?",
+        "grounded": true,
+        "confidence": 0.817,
+        "answer": "Then door-hinges give way -- change hinges, if necessary, change doors. Speaking in 1967, he put it this way: And even if you do not change much, even if the change in you is only fractional, the world is never the same "
+      },
+      {
+        "id": "u21",
+        "kind": "unanswerable",
+        "question": "What was his opinion on the 2011 general election result?",
+        "grounded": false,
+        "confidence": 0.0,
+        "answer": "The speeches available to me run from 1959 to 1995, so I have nothing on 2011. I will not guess what he would have said."
+      },
+      {
+        "id": "u22",
+        "kind": "unanswerable",
+        "question": "What did he say about social media and online falsehoods?",
+        "grounded": false,
+        "confidence": 0.0,
+        "answer": "The words online do not appear anywhere in the 43 transcripts I have, so this is not something Lee Kuan Yew addressed in them. I will not guess what he would have said."
+      },
+      {
+        "id": "u23",
+        "kind": "unanswerable",
+        "question": "How did he propose to regulate ride-hailing companies?",
+        "grounded": false,
+        "confidence": 0.0,
+        "answer": "The words hailing, ride do not appear anywhere in the 43 transcripts I have, so this is not something Lee Kuan Yew addressed in them. I will not guess what he would have said."
+      },
+      {
+        "id": "u24",
+        "kind": "unanswerable",
+        "question": "What did he say about Singapore's COVID-19 response?",
+        "grounded": false,
+        "confidence": 0.0,
+        "answer": "The words covid do not appear anywhere in the 43 transcripts I have, so this is not something Lee Kuan Yew addressed in them. I will not guess what he would have said."
+      },
+      {
+        "id": "u25",
+        "kind": "unanswerable",
+        "question": "What did he think about electric vehicles?",
+        "grounded": false,
+        "confidence": 0.0,
+        "answer": "The words vehicles do not appear anywhere in the 43 transcripts I have, so this is not something Lee Kuan Yew addressed in them. I will not guess what he would have said."
+      }
+    ],
+    "paraphrase": [
+      {
+        "id": "p26",
+        "kind": "paraphrase",
+        "question": "Why does Singapore succeed economically?",
+        "grounded": true,
+        "confidence": 0.766,
+        "answer": "Singapore as a catalyst Where does Singapore fit into this new world of the Asia Pacific? Speaking in 1965, he put it this way: If we succeed, all will succeed -- whether you are a Malay, whether you are an Indian, wheth"
+      },
+      {
+        "id": "p27",
+        "kind": "paraphrase",
+        "question": "How do you keep a small country safe?",
+        "grounded": false,
+        "confidence": 0.182,
+        "answer": "I could not find this in the speeches available to me, so I will not guess. The corpus covers 43 transcripts from 1959 to 1995; try naming the policy, place or decade, or browse the sources directly."
+      },
+      {
+        "id": "p28",
+        "kind": "paraphrase",
+        "question": "What makes a good leader?",
+        "grounded": true,
+        "confidence": 0.66,
+        "answer": "The most difficult problem will be to find enough competent and committed people for the board of governors or management committee, people with commitment and management skills, who will select and guide the principal a"
+      },
+      {
+        "id": "p29",
+        "kind": "paraphrase",
+        "question": "Why should people learn two languages?",
+        "grounded": true,
+        "confidence": 0.816,
+        "answer": "And there are millions of them: people who live together in groups speaking their own languages. Speaking in 1995, he put it this way: We are familiar with the languages, habits and norms of the people in the Asia- Pacif"
+      },
+      {
+        "id": "p30",
+        "kind": "paraphrase",
+        "question": "What did you think of the press?",
+        "grounded": true,
+        "confidence": 0.688,
+        "answer": "It was a new kind of press. It is offshore Singapore press. Speaking in 1970, he put it this way: The Prime Minister is introduced to the Press in German."
+      },
+      {
+        "id": "p31",
+        "kind": "paraphrase",
+        "question": "How did you deal with the communists?",
+        "grounded": true,
+        "confidence": 0.662,
+        "answer": "The Communists have brought indescribable tragedy to the Kampucheans. Speaking in 1965, he put it this way: And the problem then loomed large as the Communists said, \"That's mine."
+      },
+      {
+        "id": "p32",
+        "kind": "paraphrase",
+        "question": "What is the purpose of education?",
+        "grounded": true,
+        "confidence": 0.742,
+        "answer": "And the whole purpose of education -- from the kindergarten to primary school to secondary school on to university -- is to lay a foundation, to give a man that start, in the right direction. Speaking in 1991, he put it "
+      },
+      {
+        "id": "p33",
+        "kind": "paraphrase",
+        "question": "How should a government treat different races?",
+        "grounded": true,
+        "confidence": 0.783,
+        "answer": "It has taken the government many years to get the different races intermingled into new towns as we resettle the population. Gradually we hope to reconcile these centrifugal trends and to bring the press in the different"
+      }
+    ],
+    "personal": [
+      {
+        "id": "m34",
+        "kind": "personal",
+        "question": "What was your childhood like during the Japanese occupation?",
+        "grounded": true,
+        "confidence": 0.768,
+        "answer": "The Japanese have entered into quite a number of these fields, like cameras, small and medium-sized cars, television sets, transistor, radios. And the freight cost and the wage cost element of any product which makes it "
+      },
+      {
+        "id": "m35",
+        "kind": "personal",
+        "question": "How did you meet your wife?",
+        "grounded": true,
+        "confidence": 0.781,
+        "answer": "He had a Japanese wife. He was a cultured man with a cultured wife. Speaking in 1965, he put it this way: I seldom meet the members of the committee now. I meet them once in a while at NTUC gatherings. Otherwise my life "
+      },
+      {
+        "id": "m36",
+        "kind": "personal",
+        "question": "What did you study at university?",
+        "grounded": true,
+        "confidence": 0.7,
+        "answer": "A professor from the University of London was invited to study the matter."
+      },
+      {
+        "id": "m37",
+        "kind": "personal",
+        "question": "What do you miss most about your wife?",
+        "grounded": true,
+        "confidence": 0.639,
+        "answer": "He had a Japanese wife. He was a cultured man with a cultured wife."
+      },
+      {
+        "id": "m38",
+        "kind": "personal",
+        "question": "What is your greatest regret?",
+        "grounded": true,
+        "confidence": 0.736,
+        "answer": "And when we do, and we emerge, then I say those who schemed to bring us down will regret it. Speaking in 1970, he put it this way: It's been a confluence of four of the world's greatest civilisations -- the British, the "
+      },
+      {
+        "id": "m39",
+        "kind": "personal",
+        "question": "What did your mother mean to you?",
+        "grounded": true,
+        "confidence": 0.665,
+        "answer": "I do not mean extra benefits or wages, I mean equal opportunities."
+      }
+    ]
+  },
   "threshold_sweep": [
     {
       "min_coverage": 0.2,
@@ -391,7 +510,7 @@
     },
     {
       "min_coverage": 0.4,
-      "answerable_answered": 17,
+      "answerable_answered": 18,
       "answerable_total": 18,
       "unanswerable_declined": 6,
       "unanswerable_total": 7
@@ -574,6 +693,90 @@
         "vehicles"
       ],
       "question": "What did he think about electric vehicles?"
+    },
+    {
+      "id": "p26",
+      "answerable": true,
+      "unseen": [],
+      "question": "Why does Singapore succeed economically?"
+    },
+    {
+      "id": "p27",
+      "answerable": true,
+      "unseen": [],
+      "question": "How do you keep a small country safe?"
+    },
+    {
+      "id": "p28",
+      "answerable": true,
+      "unseen": [],
+      "question": "What makes a good leader?"
+    },
+    {
+      "id": "p29",
+      "answerable": true,
+      "unseen": [],
+      "question": "Why should people learn two languages?"
+    },
+    {
+      "id": "p30",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did you think of the press?"
+    },
+    {
+      "id": "p31",
+      "answerable": true,
+      "unseen": [],
+      "question": "How did you deal with the communists?"
+    },
+    {
+      "id": "p32",
+      "answerable": true,
+      "unseen": [],
+      "question": "What is the purpose of education?"
+    },
+    {
+      "id": "p33",
+      "answerable": true,
+      "unseen": [],
+      "question": "How should a government treat different races?"
+    },
+    {
+      "id": "m34",
+      "answerable": false,
+      "unseen": [],
+      "question": "What was your childhood like during the Japanese occupation?"
+    },
+    {
+      "id": "m35",
+      "answerable": false,
+      "unseen": [],
+      "question": "How did you meet your wife?"
+    },
+    {
+      "id": "m36",
+      "answerable": false,
+      "unseen": [],
+      "question": "What did you study at university?"
+    },
+    {
+      "id": "m37",
+      "answerable": false,
+      "unseen": [],
+      "question": "What do you miss most about your wife?"
+    },
+    {
+      "id": "m38",
+      "answerable": false,
+      "unseen": [],
+      "question": "What is your greatest regret?"
+    },
+    {
+      "id": "m39",
+      "answerable": false,
+      "unseen": [],
+      "question": "What did your mother mean to you?"
     }
   ]
 }
