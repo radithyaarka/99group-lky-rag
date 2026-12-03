@@ -132,6 +132,38 @@ def test_a_refusal_does_not_describe_the_retrieval_system(fake_llm):
     assert "provided text" not in cleaned
 
 
+def test_a_bare_follow_up_is_searched_against_the_previous_question():
+    """"Give me an example" must mean "of the press", not "of anything"."""
+    from lkyrag.service import _is_follow_up, _resolve_follow_up, _subject_terms
+
+    history = [Turn(question="What did you think of the press?", answer="...")]
+    assert _is_follow_up("Give me an example of that.")
+
+    resolved = _resolve_follow_up("Give me an example of that.", history)
+    assert "press" in resolved
+
+    # The filler stays out of the subject, or the search would match any speech that
+    # happens to say "example".
+    assert "example" not in _subject_terms("Give me an example of that.")
+
+    # A question with its own subject is left alone.
+    assert not _is_follow_up("What did you say about housing?")
+    assert _resolve_follow_up("What did you say about housing?", history) == "What did you say about housing?"
+
+
+def test_a_follow_up_does_not_inherit_the_previous_follow_up_wording():
+    """Searching the earlier question whole imported "example" into the next one."""
+    from lkyrag.service import _resolve_follow_up
+
+    history = [
+        Turn(question="What makes a good leader?", answer="..."),
+        Turn(question="Give me an example of that.", answer="..."),
+    ]
+    resolved = _resolve_follow_up("What did it cost?", history)
+    assert "example" not in resolved
+    assert "leader" in resolved
+
+
 def test_extractive_mode_never_calls_the_model(fake_llm):
     calls = fake_llm("unused")
     answer = _service().ask(AskRequest(question=PRESS, mode="extractive"))

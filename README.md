@@ -9,7 +9,7 @@ guessing.
 ```
 cd section3-lky-rag
 $env:PYTHONPATH = "src"
-python -m pytest -q                      # 62 tests, no network
+python -m pytest -q                      # 64 tests, no network
 python -m uvicorn lkyrag.api:app --port 8100
 # open http://127.0.0.1:8100
 
@@ -275,6 +275,17 @@ than believed.
     Singapore is a good country, it joined a line about teachers to a line about officers'
     loyalty, and the result read as one argument. Retrieval now returns eight, so it has
     enough material to answer from rather than enough to improvise with.
+21. **Follow-up prompts were answered as if they were new questions.** "Give me an example"
+    was searched on its own, so "example" matched a speech about Singapore's separation and
+    the bot replied as though that were the subject. A follow-up now inherits the subject of
+    the nearest earlier question that has one — nearest, because the turn before may itself
+    be a follow-up — and only its subject words, because copying the earlier question whole
+    made "what did it cost" inherit "example" and answer with the cost of a building.
+22. **A prompt that reliably produces a refusal is worse than no prompt.** The first set of
+    follow-ups included "who disagreed with you" and "what did it cost", which the archive
+    cannot answer, so the nicest-looking buttons in the interface mostly returned "I did not
+    address this". They now ask about the previous subject, and the refused path gets its
+    own set.
 
 ## Layout
 
@@ -287,7 +298,7 @@ section3-lky-rag/
 ├── src/lkyrag/        retrieval.py, answer.py, service.py, llm.py, api.py, cli.py, models.py
 ├── static/            styles.css
 ├── templates/         index.html
-└── tests/             62 tests
+└── tests/             64 tests
 ```
 
 ## Deploying

@@ -20,7 +20,7 @@ from collections import Counter
 
 from . import llm
 from .answer import build_extractive, select_quote
-from .models import Answer, AskRequest, Citation, Evidence, Stats
+from .models import Answer, AskRequest, Citation, Evidence, Stats, Turn
 from .retrieval import Retriever, get_retriever, query_terms, tokenize
 
 # Below this share of in-evidence content words, a generated answer is treated as
@@ -35,13 +35,80 @@ EVIDENCE_OVERLAP_SHARE = 0.3
 CITATION_MARK = re.compile(r"\s*\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]")
 
 
+# Words that make a question a follow-up rather than a new subject: "give me an
+# example", "what did you mean by that". They reference the previous turn instead of
+# naming anything, so retrieving on them alone matches whatever sentence happens to
+# contain "example".
+BARE_FOLLOW_UP = frozenset(
+    """
+    give example examples instance instances illustrate mean meaning
+    that this these those it always view opinion alternative critic disagree
+    turn happens happened actually really more else put practice cost costs
+    consequence consequences result results differ differs
+    """.split()
+)
+# A question with at least this many subject words can stand on its own; below it,
+# the question is referring to something earlier.
+MIN_STANDALONE_TERMS = 1
+
+
+def _subject_terms(question: str) -> list[str]:
+    """The words in a question that name something, not just refer to something."""
+    return [
+        term
+        for term in dict.fromkeys(query_terms(question))
+        if term not in BARE_FOLLOW_UP
+    ]
+
+
+def _is_follow_up(question: str) -> bool:
+    """True when the question has no subject of its own to retrieve on."""
+    return len(_subject_terms(question)) < MIN_STANDALONE_TERMS
+
+
+def _resolve_follow_up(question: str, history: list[Turn]) -> str:
+    """Attach the nearest real subject to a follow-up.
+
+    "Give me an example" retrieves nothing useful on its own: "example" appears in
+    speeches about entirely different things, so the bot answered a question about
+    Singapore's separation. A follow-up means "of that", and "that" is an earlier turn.
+
+    Two things this has to get right:
+
+      * walk *back* through the history, because the previous turn may itself be a
+        follow-up ("give me an example" followed by "what did it cost"). Taking only
+        the last turn loses the subject entirely.
+      * carry only the earlier question's subject words. Copying it whole re-imports
+        the filler of an earlier follow-up, so "what did it cost" inherited "example"
+        and answered with the cost of a building.
+    """
+    if not history or not _is_follow_up(question):
+        return question
+
+    for turn in reversed(history):
+        previous = turn.question.strip()
+        if not previous or previous.lower() == question.lower():
+            continue
+        subject = _subject_terms(previous)
+        # One strong subject is enough: "the press" is a topic, and requiring two
+        # words would refuse to inherit it.
+        if subject:
+            return f"{' '.join(subject)} {question}"
+    return question
+
+
 class ChatService:
     def __init__(self, retriever: Retriever | None = None) -> None:
         self.retriever = retriever or get_retriever()
 
     def ask(self, req: AskRequest) -> Answer:
-        passages = self.retriever.search(req.question, limit=req.limit)
-        answer = build_extractive(req.question, passages, req.limit, retriever=self.retriever)
+        # A follow-up has no subject of its own, so it is searched together with the
+        # question it refers to. This is what makes "give me an example" answer about
+        # the previous subject instead of about the word "example".
+        search_query = _resolve_follow_up(req.question, req.history)
+        passages = self.retriever.search(search_query, limit=req.limit)
+        answer = build_extractive(search_query, passages, req.limit, retriever=self.retriever)
+        answer.question = req.question
 
         if req.mode == "extractive":
             return answer
@@ -58,9 +125,9 @@ class ChatService:
         # display format chosen for the reader; a 40-word excerpt is often too thin
         # to show that the speech answers the question, and a model judging thin
         # evidence abstains on questions the full passage answers well.
-        context = _context_for_model(req.question, passages, answer.evidence)
+        context = _context_for_model(search_query, passages, answer.evidence)
         composed = llm.compose_answer(
-            req.question,
+            search_query,
             [(date, title, body) for _, date, title, body in context],
             history=[(turn.question, turn.answer) for turn in req.history],
         )

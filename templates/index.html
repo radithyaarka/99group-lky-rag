@@ -106,37 +106,38 @@
 
     // Follow-up prompts offered under each answer, so the conversation keeps a way
     // forward instead of only offering suggestions once, on the empty screen.
-    // Rotation rather than one fixed list: the same four questions after every reply
-    // get in the way of reading, and they stop being suggestions.
+    //
+    // These are deliberately about the *previous subject* rather than about his
+    // feelings ("who disagreed with you", "what did it cost") — the archive records
+    // what he argued in public, and questions about his private reasoning get an
+    // honest refusal. A prompt that reliably produces "I did not address this" is
+    // worse than no prompt: it teaches the reader the bot is broken.
+    //
+    // Rotated, because the same three questions under every reply stop being
+    // suggestions and start being clutter.
     const FOLLOW_UPS = [
       [
         "What did you mean by that?",
-        "Give me an example.",
-        "Was that always your view?",
+        "Give me an example of that.",
+        "Why did you take that position?",
       ],
       [
         "How did you put that into practice?",
         "What was the alternative?",
-        "Who disagreed with you?",
+        "What did you say about this later?",
       ],
       [
-        "What would you say to a critic?",
-        "How did that turn out?",
-        "What did it cost?",
+        "Can you say that more plainly?",
+        "What evidence did you give?",
+        "How does that apply to Singapore today?",
       ],
     ];
     let followUpIndex = 0;
 
     function followUpsHtml(grounded) {
-      const prompts = FOLLOW_UPS[followUpIndex % FOLLOW_UPS.length];
-      followUpIndex += 1;
       const items = grounded
-        ? prompts
-        : [
-            "What did you actually say about it?",
-            "Which topics can you answer?",
-            "What did you say about education?",
-          ];
+        ? FOLLOW_UPS[followUpIndex++ % FOLLOW_UPS.length]
+        : ["What did you actually say about it?", "What did you say about education?", "What did you say about defence?"];
       return `
         <div class="follow-ups">
           ${items.map((text) => `<button class="follow-up" type="button">${escapeHtml(text)}</button>`).join("")}
