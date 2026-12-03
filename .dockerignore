@@ -12,3 +12,4 @@ tests
 Dockerfile
 .dockerignore
 README-HF.md
+docs

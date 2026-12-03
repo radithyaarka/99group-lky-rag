@@ -6,6 +6,8 @@ history and he answers in his own voice. Every claim is tied to the National Arc
 Singapore record it came from, and when the archive says nothing, he says so instead of
 guessing.
 
+![The chat interface, with a question and an answer](./docs/02-answer.png)
+
 ```
 cd section3-lky-rag
 $env:PYTHONPATH = "src"
@@ -18,6 +20,34 @@ python -m lkyrag.cli "What did you think of the press?"   # terminal, multi-turn
 
 No API key is needed: the app answers with his own sentences. With one, a model answers
 in his voice from the same retrieved passages.
+
+## Contents
+
+- [What it looks like](#what-it-looks-like)
+- [How the RAG works](#how-the-rag-works)
+- [What it does](#what-it-does)
+- [Measured, not asserted](#measured-not-asserted)
+- [Architecture](#architecture)
+- [Things that went wrong (and what fixed them)](#things-that-went-wrong-and-what-fixed-them)
+- [Deploying](#deploying)
+- [Limitations](#limitations)
+
+## What it looks like
+
+**Empty state.** One screen, the composer always at the bottom, five starting questions.
+
+![The empty state](./docs/01-empty.png)
+
+**An answer.** His words, in the first person, with the grounding verdict, the confidence,
+and the archive passage behind it. Sources open in place, so a reader checks the claim
+without leaving the conversation.
+
+![An answer with its source opened](./docs/02-answer.png)
+
+**A refusal.** The question is outside the corpus, so the bot declines and says why rather
+than answering from a model's memory of him.
+
+![A declined question](./docs/03-declined.png)
 
 ## How the RAG works
 
@@ -303,28 +333,53 @@ section3-lky-rag/
 
 ## Deploying
 
-The app is a plain ASGI service, so any container host runs it. A Hugging Face Space
-needs three things, all in this repo:
+The app is a plain ASGI service, so any container host runs it. Everything needed is in
+this repo:
 
 ```
-Dockerfile        builds python:3.12-slim, installs the package, runs uvicorn on 7860
-README-HF.md      becomes the Space's README.md, because the frontmatter declaring
-                  sdk: docker has to live there and the GitHub README must not have it
+Dockerfile                builds python:3.12-slim, installs the package, serves on 7860
+README-HF.md              becomes the README.md of a Hugging Face Space, because the
+                          frontmatter declaring sdk: docker has to live there and this
+                          README must not have it
 scripts/deploy_space.py   creates the Space and uploads every file over the HTTP API
 ```
 
+The image is verified locally:
+
 ```
-$env:HF_TOKEN = "<write token from https://huggingface.co/settings/tokens>"
+docker build -t lkyrag .
+docker run --rm -p 7861:7860 lkyrag
+curl http://127.0.0.1:7861/api/health
+# {"status":"ok","documents":43,"chunks":459,"words":69928,...}
+curl -X POST http://127.0.0.1:7861/api/ask -H "Content-Type: application/json" \
+     -d '{"question":"What did you think of the press?"}'
+```
+
+It returns grounded answers with no network access and no API key, because the corpus is
+committed and the retrieval layer is pure Python. The container is about 200 MB and needs
+no model download at runtime.
+
+### Why there is no public URL
+
+Deployment was attempted, and the results are worth recording rather than leaving as a
+gap:
+
+| Host | Result |
+| --- | --- |
+| Hugging Face Spaces (Docker, public) | **402** — "hosting Gradio and Docker Spaces on free cpu-basic requires a PRO subscription". Verified directly against the API, with `private: false` and with `hardware: cpu-basic`; static Spaces still work, compute Spaces do not. |
+| Hugging Face Spaces (Gradio) | **402**, same reason. ZeroGPU is closed to this account too. |
+| Render free tier | Sign-up requires a payment card when connecting GitHub. |
+
+So the app runs locally and in a container, and hosting is the only step left. To put it
+online:
+
+```
+$env:HF_TOKEN = "<write token>"     # needs a PRO account for a Docker Space
 python scripts/deploy_space.py
 ```
 
-The token is read from the environment and never printed. Model settings go in the
-Space's secrets (`LKYRAG_LLM_API_KEY` and friends), not in the image. Without them the
-Space still works and answers with his own quoted sentences.
-
-The image was built and run locally before being pushed: `docker build` then `curl
-/api/health` returns 43 documents and 459 chunks, and `/api/ask` answers, with no
-network and no key.
+or point any container host at the repository: there is no build step beyond
+`docker build`, no database, and no external service except the optional model call.
 
 ## Configuration (optional)
 
@@ -355,6 +410,17 @@ and the tests run against a stand-in so the suite never touches the network.
   reason. Embeddings would help; `eval/results.md` is what would justify the cost.
 - **The generated mode is non-deterministic.** The numbers in `results-generated.md` are
   one run; a different sample could differ by a question or two.
+- **A typo in a question is read as a subject the archive never covers.** The vocabulary
+  gate treats a word absent from the corpus as a new topic, which is what makes the bot
+  decline "cryptocurrency" instead of guessing — but it also means "what di you thiinl
+  about malaysia" is refused, because `di` and `thiinl` are not words in 1959–1995. The
+  words are the user's, not the archive's, and one of them (`thiinl`) is two edits from
+  `think`. A nearest-word check for short tokens would fix it; it was left out because each
+  attempt either let real unknown words through (`pizza`) or still rejected `thiinl`, and a
+  half-tuned heuristic is worse than a documented limit. Quoting the refusal back
+  ("the words `di`, `thiinl` do not appear") at least tells the reader what happened.
+- **No public URL.** See [Deploying](#deploying); the hosts that are free for a private
+  individual either now require payment or require a card to sign up.
 
 ## Sources
 
