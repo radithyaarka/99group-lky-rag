@@ -121,7 +121,7 @@ above enforces that rather than hoping.
   stays at the bottom, Enter sends. Answers arrive as messages with the question above
   them, so it is always obvious which reply belongs to which question. Each answer
   carries follow-up prompts, rotated so the same three do not sit under every reply.
-- **43 transcripts, 1959–1995, 70k words.** Downloaded directly from the National
+- **43 transcripts, 1959–1995, 69,928 words.** Downloaded directly from the National
   Archives of Singapore as PDFs, parsed, cleaned and chunked by this repo. Nothing is
   copied from another project's corpus.
 - **Answers in his voice, from his record.** Two to five sentences in the first person,
@@ -142,6 +142,7 @@ cannot answer, and 6 about the man himself.
 | Retrieval (answerable set) | Value |
 | --- | --- |
 | recall@5 | 1.000 |
+| recall@3 | 0.889 |
 | recall@1 | 0.667 |
 | MRR | 0.784 |
 
