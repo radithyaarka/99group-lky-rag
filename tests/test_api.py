@@ -35,6 +35,20 @@ def test_index_renders():
     assert "Lee Kuan Yew" in response.text
 
 
+def test_index_is_a_chat_interface_not_a_document():
+    """The page must open ready to type, with no scrolling needed to find the box."""
+    html = _request("GET", "/").text
+    assert 'id="composer"' in html
+    assert 'id="chat"' in html
+    assert "Ask Lee Kuan Yew a question" in html
+
+
+def test_index_reports_whether_a_model_is_configured():
+    html = _request("GET", "/").text
+    assert 'class="pill' in html
+    assert "his voice" in html or "his own words" in html
+
+
 def test_health_reports_corpus_size():
     payload = _request("GET", "/api/health").json()
     assert payload["status"] == "ok"

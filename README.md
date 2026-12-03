@@ -9,7 +9,7 @@ guessing.
 ```
 cd section3-lky-rag
 $env:PYTHONPATH = "src"
-python -m pytest -q                      # 53 tests, no network
+python -m pytest -q                      # 60 tests, no network
 python -m uvicorn lkyrag.api:app --port 8100
 # open http://127.0.0.1:8100
 
@@ -67,11 +67,14 @@ above enforces that rather than hoping.
 
 ## What it does
 
+- **A chat window, not a document.** One screen: the conversation scrolls, the composer
+  stays at the bottom, Enter sends. Answers arrive as messages with the question above
+  them, so it is always obvious which reply belongs to which question.
 - **43 transcripts, 1959–1995, 70k words.** Downloaded directly from the National
   Archives of Singapore as PDFs, parsed, cleaned and chunked by this repo. Nothing is
   copied from another project's corpus.
 - **Answers in his voice, from his record.** Two to five sentences in the first person,
-  with the passages behind them shown as verbatim quotations.
+  with the passages behind them shown as verbatim quotations behind a "sources" toggle.
 - **Declines when it should.** A year outside 1959–1995, a word no transcript uses, or a
   model that judges the passages off-topic. All three are measured.
 - **Follow-up questions.** Earlier turns resolve what "that" refers to; they are never a
@@ -272,7 +275,7 @@ section3-lky-rag/
 ├── src/lkyrag/        retrieval.py, answer.py, service.py, llm.py, api.py, cli.py, models.py
 ├── static/            styles.css
 ├── templates/         index.html
-└── tests/             53 tests
+└── tests/             60 tests
 ```
 
 ## Configuration (optional)

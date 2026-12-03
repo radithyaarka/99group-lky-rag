@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>What would Lee Kuan Yew do?</title>
+  <title>Ask Lee Kuan Yew</title>
   <meta name="description" content="Ask Lee Kuan Yew a question. Retrieval over 43 archived transcripts, answered in his voice, with every claim tied to the record it came from." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,144 +11,147 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="paper" aria-hidden="true"></div>
-
-  <main class="shell">
-    <header class="masthead">
-      <p class="issue">99 Group · Section 3 · Retrieval-grounded archive</p>
-      <h1>What would<br />Lee Kuan Yew do?</h1>
-      <p class="lede">
-        Ask a question across life, geopolitics or history and he answers in his own voice,
-        from {{ stats.documents }} transcripts held by the National Archives of Singapore.
-        Every claim is tied to the record it came from. Where the archive says nothing, he
-        says so instead of guessing.
-      </p>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">LKY</span>
+        <div class="brand-text">
+          <h1>Ask Lee Kuan Yew</h1>
+          <p>{{ stats.documents }} transcripts · {{ stats.first_year }}–{{ stats.last_year }} · National Archives of Singapore</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="pill {{ 'live' if stats.llm_available else 'offline' }}">
+          {{ "his voice · " + (stats.model or "model") if stats.llm_available else "his own words · offline" }}
+        </span>
+        <button class="ghost" id="new-chat" type="button">New chat</button>
+      </div>
     </header>
 
-    <div class="stats">
-      <div><b>{{ stats.documents }}</b>transcripts</div>
-      <div><b>{{ "{:,}".format(stats.words) }}</b>words</div>
-      <div><b>{{ stats.chunks }}</b>retrieval passages</div>
-      <div><b>{{ stats.first_year }}–{{ stats.last_year }}</b>years covered</div>
-      <div><b>{{ "model" if stats.llm_available else "offline" }}</b>{{ stats.model or "his own words" }}</div>
-    </div>
+    <main class="chat" id="chat" aria-live="polite">
+      <div class="empty" id="empty">
+        <div class="empty-mark" aria-hidden="true">LKY</div>
+        <h2>Ask him anything.</h2>
+        <p>
+          He answers in his own voice, from what he said in public between
+          {{ stats.first_year }} and {{ stats.last_year }}. Every answer links back to the
+          transcript it came from. Where the archive is silent, he says so.
+        </p>
+        <div class="starters" id="starters">
+          <button class="starter" type="button">Do you think the press should be free?</button>
+          <button class="starter" type="button">Why does a small country need National Service?</button>
+          <button class="starter" type="button">What makes a good leader?</button>
+          <button class="starter" type="button">Why should people learn two languages?</button>
+          <button class="starter" type="button">What did you say about cryptocurrency?</button>
+        </div>
+      </div>
+    </main>
 
-    <section class="ask">
-      <label for="question">Your question</label>
-      <div class="ask-row">
-        <textarea id="question" rows="2" placeholder="What did you think of the press?"></textarea>
-        <button class="primary" id="ask" type="button">Ask</button>
-      </div>
-      <div class="suggestions" id="suggestions">
-        <button class="chip" type="button">Do you think the press should be free?</button>
-        <button class="chip" type="button">Why does a small country need National Service?</button>
-        <button class="chip" type="button">What makes a good leader?</button>
-        <button class="chip" type="button">Why should people learn two languages?</button>
-        <button class="chip" type="button">What did you say about cryptocurrency?</button>
-      </div>
-      <p class="hint" id="hint">
-        Follow-up questions work in this conversation; earlier turns are used only to
-        understand what you are referring to.
+    <div class="composer-wrap">
+      <form class="composer" id="composer">
+        <textarea id="question" rows="1" placeholder="Ask Lee Kuan Yew a question…" autocomplete="off"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M11 6l6 6-6 6" /></svg>
+        </button>
+      </form>
+      <p class="disclaimer">
+        Answers are assembled from archived speeches, with each claim tied to its record.
+        A retrieval demo, not the man.
       </p>
-    </section>
-
-    <section class="thread" id="thread" aria-live="polite"></section>
-
-    <div class="section-head">
-      <h2>The archive</h2>
-      <p>{{ stats.documents }} records, National Archives of Singapore</p>
     </div>
-
-    <ul class="library">
-      {% for doc in documents %}
-      <li>
-        <span class="date">{{ doc.date }}</span>
-        <a href="{{ doc.source_url }}" target="_blank" rel="noopener">{{ doc.title }}</a>
-        <span class="kind">{{ doc.kind }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-
-    <footer>
-      Every quotation is reproduced verbatim from the National Archives of Singapore.
-      The corpus is {{ stats.documents }} transcripts, so absence of evidence here is not
-      evidence of absence: he spoke far more often than this archive covers.
-    </footer>
-  </main>
+  </div>
 
   <script>
-    const questionEl = document.getElementById("question");
-    const askButton = document.getElementById("ask");
-    const threadEl = document.getElementById("thread");
-    const hintEl = document.getElementById("hint");
+    const chatEl = document.getElementById("chat");
+    const emptyEl = document.getElementById("empty");
+    const formEl = document.getElementById("composer");
+    const inputEl = document.getElementById("question");
+    const sendEl = document.getElementById("send");
 
     const MAX_HISTORY = 6;
-    const history = [];
+    let history = [];
+    let busy = false;
 
     function escapeHtml(value) {
-      return String(value).replace(/[&<>"']/g, (char) => ({
+      return String(value).replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      })[char]);
+      })[c]);
     }
 
-    function evidenceHtml(items) {
-      if (!items.length) return "";
+    function sourcesHtml(items) {
+      if (!items || !items.length) return "";
       const rows = items.map((item) => `
         <li>
-          <div class="source">
-            <span>${escapeHtml(item.date)}</span>
-            <span>${escapeHtml(item.title)}</span>
-            <a href="${escapeHtml(item.citation.source_url)}" target="_blank" rel="noopener">source</a>
+          <div class="src-line">
+            <span class="src-date">${escapeHtml(item.date)}</span>
+            <span class="src-title">${escapeHtml(item.title)}</span>
+            <a href="${escapeHtml(item.citation.source_url)}" target="_blank" rel="noopener">archive</a>
           </div>
           <blockquote>${escapeHtml(item.quote)}</blockquote>
         </li>
       `).join("");
-      return `<ol class="evidence">${rows}</ol>`;
+      return `
+        <details class="sources">
+          <summary>${items.length} source${items.length > 1 ? "s" : ""} from the archive</summary>
+          <ol>${rows}</ol>
+        </details>`;
     }
 
-    function turnHtml(question, data) {
+    function userMessage(text) {
+      return `
+        <div class="row user">
+          <div class="bubble">${escapeHtml(text)}</div>
+        </div>`;
+    }
+
+    function botMessage(data) {
       const grounded = data.grounded;
-      const badge = grounded ? "Grounded" : "Declined";
-      const why = grounded
-        ? `${Math.round(data.confidence * 100)}% confidence`
-        : "the archive does not answer this";
-      const mode = data.mode === "generated"
-        ? (data.model || "model")
-        : "his own words";
       return `
-        <article class="turn">
-          <p class="asked">${escapeHtml(question)}</p>
-          <div class="verdict">
-            <span class="badge ${grounded ? "good" : "bad"}">${badge}</span>
-            <span>${escapeHtml(why)}</span>
-            <span>${escapeHtml(mode)}</span>
+        <div class="row bot">
+          <div class="avatar" aria-hidden="true">LKY</div>
+          <div class="stack">
+            <div class="bubble ${grounded ? "" : "declined"}">${escapeHtml(data.answer)}</div>
+            <div class="meta">
+              <span class="tag ${grounded ? "ok" : "no"}">${grounded ? "grounded" : "declined"}</span>
+              ${grounded ? `<span>${Math.round(data.confidence * 100)}% confidence</span>` : ""}
+              <span>${escapeHtml(data.mode === "generated" ? (data.model || "model") : "his own words")}</span>
+            </div>
+            ${sourcesHtml(data.evidence)}
           </div>
-          <p class="prose${grounded ? "" : " declined"}">${escapeHtml(data.answer)}</p>
-          ${data.note ? `<p class="note">${escapeHtml(data.note)}</p>` : ""}
-          ${evidenceHtml(data.evidence || [])}
-        </article>
-      `;
+        </div>`;
     }
 
-    function pendingHtml(question) {
+    function typingRow() {
       return `
-        <article class="turn pending">
-          <p class="asked">${escapeHtml(question)}</p>
-          <p class="prose">Reading the archive…</p>
-        </article>
-      `;
+        <div class="row bot" id="typing">
+          <div class="avatar" aria-hidden="true">LKY</div>
+          <div class="stack"><div class="bubble typing"><i></i><i></i><i></i></div></div>
+        </div>`;
+    }
+
+    function scrollToEnd() {
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function grow() {
+      inputEl.style.height = "auto";
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 180) + "px";
     }
 
     async function ask(text) {
-      const question = (text || questionEl.value || "").trim();
-      if (question.length < 3) return;
+      const question = (text || "").trim();
+      if (!question || busy) return;
 
-      askButton.disabled = true;
-      askButton.textContent = "Reading…";
-      hintEl.hidden = true;
-      threadEl.insertAdjacentHTML("beforeend", pendingHtml(question));
-      const pending = threadEl.lastElementChild;
-      pending.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      busy = true;
+      sendEl.disabled = true;
+      if (emptyEl && emptyEl.parentNode) emptyEl.remove();
+
+      chatEl.insertAdjacentHTML("beforeend", userMessage(question));
+      chatEl.insertAdjacentHTML("beforeend", typingRow());
+      scrollToEnd();
+
+      inputEl.value = "";
+      grow();
 
       try {
         const response = await fetch("/api/ask", {
@@ -159,31 +162,51 @@
         if (!response.ok) throw new Error(`Request failed (${response.status})`);
         const data = await response.json();
 
-        pending.outerHTML = turnHtml(question, data);
+        const placeholder = document.getElementById("typing");
+        if (placeholder) placeholder.remove();
+        chatEl.insertAdjacentHTML("beforeend", botMessage(data));
+
         history.push({ question, answer: data.answer });
         if (history.length > MAX_HISTORY) history.shift();
-        questionEl.value = "";
       } catch (error) {
-        pending.outerHTML = `
-          <article class="turn">
-            <p class="asked">${escapeHtml(question)}</p>
-            <p class="prose declined">The request failed. Is the server running?</p>
-          </article>`;
+        const placeholder = document.getElementById("typing");
+        if (placeholder) placeholder.remove();
+        chatEl.insertAdjacentHTML("beforeend", `
+          <div class="row bot">
+            <div class="avatar" aria-hidden="true">LKY</div>
+            <div class="stack">
+              <div class="bubble declined">The request failed. Is the server still running?</div>
+            </div>
+          </div>`);
       } finally {
-        askButton.disabled = false;
-        askButton.textContent = "Ask";
+        busy = false;
+        sendEl.disabled = false;
+        scrollToEnd();
+        inputEl.focus();
       }
     }
 
-    askButton.addEventListener("click", () => ask());
-    questionEl.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) ask();
+    formEl.addEventListener("submit", (event) => {
+      event.preventDefault();
+      ask(inputEl.value);
     });
-    document.querySelectorAll("#suggestions .chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        ask(chip.textContent);
-      });
+
+    inputEl.addEventListener("input", grow);
+    inputEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        ask(inputEl.value);
+      }
     });
+
+    document.querySelectorAll(".starter").forEach((button) => {
+      button.addEventListener("click", () => ask(button.textContent));
+    });
+
+    document.getElementById("new-chat").addEventListener("click", () => window.location.reload());
+
+    grow();
+    inputEl.focus();
   </script>
 </body>
 </html>
