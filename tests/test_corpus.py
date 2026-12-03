@@ -177,6 +177,23 @@ def test_a_sentence_split_by_a_paragraph_break_is_rejoined(build_corpus):
     assert joined[0].startswith("Our future depends on trust")
 
 
+def test_ocr_damage_is_repaired(build_corpus):
+    """A reader should not be told he said "administrative digits"."""
+    cleaned = build_corpus.clean_text(
+        "good managerial, engineering and administrative digits. It wlll be another two years."
+    )
+    assert "administrative abilities" in cleaned
+    assert "digits" not in cleaned
+    assert " wlll " not in cleaned
+    assert " will be another" in cleaned
+
+
+def test_real_acronyms_are_left_alone(build_corpus):
+    """The OCR list must not touch words that only look impossible."""
+    text = "There were 69 CCCs, and GATT and the MNCs mattered to FSBC members."
+    assert build_corpus.clean_text(text) == text
+
+
 def test_kind_detection(build_corpus):
     assert build_corpus.derive_kind("PRESS CONFERENCE HELD IN BONN", "") == "press conference"
     assert build_corpus.derive_kind("TEXT OF AN INTERVIEW WITH THE PRIME MINISTER", "") == "interview"

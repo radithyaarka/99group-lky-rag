@@ -18,7 +18,16 @@ class Turn(BaseModel):
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
-    limit: int = Field(default=5, ge=1, le=10)
+    limit: int = Field(
+        default=8,
+        ge=1,
+        le=20,
+        description=(
+            "Passages to retrieve. 8 rather than 5 because the model stitches its answer "
+            "from whatever it is given: with five it joined two unrelated quotations into "
+            "one paragraph that read as a single argument."
+        ),
+    )
     mode: Mode = Field(
         default="generated",
         description=(

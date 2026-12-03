@@ -104,6 +104,45 @@
         </div>`;
     }
 
+    // Follow-up prompts offered under each answer, so the conversation keeps a way
+    // forward instead of only offering suggestions once, on the empty screen.
+    // Rotation rather than one fixed list: the same four questions after every reply
+    // get in the way of reading, and they stop being suggestions.
+    const FOLLOW_UPS = [
+      [
+        "What did you mean by that?",
+        "Give me an example.",
+        "Was that always your view?",
+      ],
+      [
+        "How did you put that into practice?",
+        "What was the alternative?",
+        "Who disagreed with you?",
+      ],
+      [
+        "What would you say to a critic?",
+        "How did that turn out?",
+        "What did it cost?",
+      ],
+    ];
+    let followUpIndex = 0;
+
+    function followUpsHtml(grounded) {
+      const prompts = FOLLOW_UPS[followUpIndex % FOLLOW_UPS.length];
+      followUpIndex += 1;
+      const items = grounded
+        ? prompts
+        : [
+            "What did you actually say about it?",
+            "Which topics can you answer?",
+            "What did you say about education?",
+          ];
+      return `
+        <div class="follow-ups">
+          ${items.map((text) => `<button class="follow-up" type="button">${escapeHtml(text)}</button>`).join("")}
+        </div>`;
+    }
+
     function botMessage(data) {
       const grounded = data.grounded;
       return `
@@ -117,6 +156,7 @@
               <span>${escapeHtml(data.mode === "generated" ? (data.model || "model") : "his own words")}</span>
             </div>
             ${sourcesHtml(data.evidence)}
+            ${followUpsHtml(grounded)}
           </div>
         </div>`;
     }
@@ -157,7 +197,7 @@
         const response = await fetch("/api/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, limit: 5, mode: "generated", history }),
+          body: JSON.stringify({ question, limit: 8, mode: "generated", history }),
         });
         if (!response.ok) throw new Error(`Request failed (${response.status})`);
         const data = await response.json();
@@ -201,6 +241,13 @@
 
     document.querySelectorAll(".starter").forEach((button) => {
       button.addEventListener("click", () => ask(button.textContent));
+    });
+
+    // Delegated: the follow-up buttons are created with each answer, so a listener
+    // bound at load time would never see them.
+    chatEl.addEventListener("click", (event) => {
+      const button = event.target.closest(".follow-up");
+      if (button) ask(button.textContent);
     });
 
     document.getElementById("new-chat").addEventListener("click", () => window.location.reload());

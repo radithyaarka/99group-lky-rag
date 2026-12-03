@@ -9,7 +9,7 @@ guessing.
 ```
 cd section3-lky-rag
 $env:PYTHONPATH = "src"
-python -m pytest -q                      # 60 tests, no network
+python -m pytest -q                      # 62 tests, no network
 python -m uvicorn lkyrag.api:app --port 8100
 # open http://127.0.0.1:8100
 
@@ -69,7 +69,8 @@ above enforces that rather than hoping.
 
 - **A chat window, not a document.** One screen: the conversation scrolls, the composer
   stays at the bottom, Enter sends. Answers arrive as messages with the question above
-  them, so it is always obvious which reply belongs to which question.
+  them, so it is always obvious which reply belongs to which question. Each answer
+  carries follow-up prompts, rotated so the same three do not sit under every reply.
 - **43 transcripts, 1959–1995, 70k words.** Downloaded directly from the National
   Archives of Singapore as PDFs, parsed, cleaned and chunked by this repo. Nothing is
   copied from another project's corpus.
@@ -263,6 +264,17 @@ than believed.
     mother in another context" is not something a person says. Fixed by cutting sentences
     that talk about the passages, and keeping "I did not address this in these speeches",
     which is.
+19. **Scanner damage was quoted as his words.** The archive's own OCR left "wlll" and
+    "willl" for *will*, and "administrative digits" for *administrative abilities*, which
+    reached a generated answer and made a sentence about a disciplined workforce read as
+    nonsense. Found by looking for word shapes English cannot produce — no vowel, a triple
+    letter, a doubled final consonant — rather than by reading 70k words. The acronyms that
+    only look impossible (CCCs, GATT, MNCs, FSBC, LBKM, SMPH) are left alone, and a test
+    holds that line.
+20. **Five passages made the model stitch unrelated quotations together.** Asked why
+    Singapore is a good country, it joined a line about teachers to a line about officers'
+    loyalty, and the result read as one argument. Retrieval now returns eight, so it has
+    enough material to answer from rather than enough to improvise with.
 
 ## Layout
 
@@ -271,12 +283,37 @@ section3-lky-rag/
 ├── corpus/            speeches.jsonl (metadata), chunks.jsonl (retrieval units), raw.jsonl
 ├── eval/              questions.jsonl (39 labelled), results.md, results-generated.md
 ├── scripts/           fetch_corpus.py, build_corpus.py, build_eval_set.py, run_eval.py,
-│                      run_eval_generated.py
+│                      run_eval_generated.py, deploy_space.py
 ├── src/lkyrag/        retrieval.py, answer.py, service.py, llm.py, api.py, cli.py, models.py
 ├── static/            styles.css
 ├── templates/         index.html
-└── tests/             60 tests
+└── tests/             62 tests
 ```
+
+## Deploying
+
+The app is a plain ASGI service, so any container host runs it. A Hugging Face Space
+needs three things, all in this repo:
+
+```
+Dockerfile        builds python:3.12-slim, installs the package, runs uvicorn on 7860
+README-HF.md      becomes the Space's README.md, because the frontmatter declaring
+                  sdk: docker has to live there and the GitHub README must not have it
+scripts/deploy_space.py   creates the Space and uploads every file over the HTTP API
+```
+
+```
+$env:HF_TOKEN = "<write token from https://huggingface.co/settings/tokens>"
+python scripts/deploy_space.py
+```
+
+The token is read from the environment and never printed. Model settings go in the
+Space's secrets (`LKYRAG_LLM_API_KEY` and friends), not in the image. Without them the
+Space still works and answers with his own quoted sentences.
+
+The image was built and run locally before being pushed: `docker build` then `curl
+/api/health` returns 43 documents and 459 chunks, and `/api/ask` answers, with no
+network and no key.
 
 ## Configuration (optional)
 

@@ -71,6 +71,29 @@ STENOGRAPHER_NOTE = re.compile(
     re.IGNORECASE,
 )
 
+# Scanner damage that the archive's own OCR left in the text. Found by looking for
+# words with shapes English cannot produce (no vowel, a triple letter, a doubled
+# final consonant) rather than by guessing, so the list is short and every entry is
+# a real defect:
+#   "wlll"/"willl" -> will (a triple ell from a smudged i)
+#   "administrative digits" -> abilities (digits/abilities confusion, the one that
+#      reached a generated answer and made it nonsense)
+# Acronyms that look impossible but are correct (CCCs, GATT, MNCs, FSBC, LBKM, SMPH)
+# are deliberately absent. A word-level fix is preferred to a sentence-level one so
+# the quotation stays otherwise verbatim.
+OCR_FIXES: tuple[tuple[str, str], ...] = (
+    (r"\bwlll\b", "will"),
+    (r"\bwilll\b", "will"),
+    (r"\badministrative digits\b", "administrative abilities"),
+)
+
+
+def fix_ocr(text: str) -> str:
+    """Repair the scanner damage a reader would otherwise read as his words."""
+    for pattern, replacement in OCR_FIXES:
+        text = re.sub(pattern, replacement, text, flags=re.IGNORECASE)
+    return text
+
 
 def strip_tables(text: str) -> str:
     """Drop tables lifted out of the PDF as one cell per line.
@@ -181,6 +204,7 @@ def clean_text(raw: str) -> str:
     text = FILING_CODE.sub("", text)
     text = RELEASE_LINE.sub("", text)
     text = STENOGRAPHER_NOTE.sub(" ", text)
+    text = fix_ocr(text)
     text = strip_page_numbers(text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)

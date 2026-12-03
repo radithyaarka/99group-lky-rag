@@ -390,6 +390,33 @@ body {
   color: var(--ink-soft);
 }
 
+/* Follow-up prompts under each answer -------------------------------- */
+
+.follow-ups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--s3);
+}
+
+.follow-up {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 6px var(--s3);
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--t), color var(--t), border-color var(--t);
+}
+
+.follow-up:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
 /* Typing indicator --------------------------------------------------- */
 
 .bubble.typing { display: flex; gap: 4px; align-items: center; padding: var(--s4); }
