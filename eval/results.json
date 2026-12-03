@@ -1,0 +1,579 @@
+{
+  "depth": 5,
+  "questions": 25,
+  "recall": {
+    "recall@1": 0.667,
+    "recall@3": 0.889,
+    "recall@5": 0.944
+  },
+  "mrr": 0.781,
+  "abstention_accuracy": 0.857,
+  "false_answers": 1,
+  "false_declines": 0,
+  "details": [
+    {
+      "id": "a01",
+      "question": "Why did Lee Kuan Yew think English should be Singapore's working language?",
+      "expected": [
+        "lky19780531a"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19780531a",
+        "lky19780531a",
+        "lky19880414c"
+      ],
+      "grounded": true,
+      "confidence": 0.947
+    },
+    {
+      "id": "a02",
+      "question": "What did he say about the role of the press and foreign newspapers in Singapore?",
+      "expected": [
+        "lky19880414c"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19880414c",
+        "lky19880414c",
+        "lky19951016"
+      ],
+      "grounded": true,
+      "confidence": 0.908
+    },
+    {
+      "id": "a03",
+      "question": "How did he describe the early days of National Service and the SAFTI officer cadets?",
+      "expected": [
+        "lky19900609"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19900609",
+        "lky19900609",
+        "lky19680915"
+      ],
+      "grounded": true,
+      "confidence": 0.943
+    },
+    {
+      "id": "a04",
+      "question": "What did he say about the People's Association and its grassroots work?",
+      "expected": [
+        "lky19801129"
+      ],
+      "rank": 2,
+      "top": [
+        "lky19900630",
+        "lky19801129",
+        "lky19801129"
+      ],
+      "grounded": true,
+      "confidence": 0.913
+    },
+    {
+      "id": "a05",
+      "question": "What does he say about the threat of communism in the trade unions?",
+      "expected": [
+        "lky19651015"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19651015",
+        "lky19651015",
+        "lky19800815"
+      ],
+      "grounded": true,
+      "confidence": 0.862
+    },
+    {
+      "id": "a06",
+      "question": "What was his argument about bilingualism and the mother tongue?",
+      "expected": [
+        "lky19780531a"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19780531a",
+        "lky19780531a",
+        "lky19591208"
+      ],
+      "grounded": true,
+      "confidence": 0.981
+    },
+    {
+      "id": "a07",
+      "question": "How did he explain the need for a strong defence and the volunteer corps?",
+      "expected": [
+        "lky19651108"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19651108",
+        "lky19651108",
+        "lky19900609"
+      ],
+      "grounded": true,
+      "confidence": 0.919
+    },
+    {
+      "id": "a08",
+      "question": "What did he say about the separation from Malaysia and the years of merger?",
+      "expected": [
+        "lky19660825a"
+      ],
+      "rank": 2,
+      "top": [
+        "lky19661227",
+        "lky19660825a",
+        "lky19661227"
+      ],
+      "grounded": true,
+      "confidence": 0.839
+    },
+    {
+      "id": "a09",
+      "question": "What did he say about Singapore's relations with China and the visit to Beijing?",
+      "expected": [
+        "lky19801113b"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19801113b",
+        "lky19801113b",
+        "lky19700925b"
+      ],
+      "grounded": true,
+      "confidence": 0.901
+    },
+    {
+      "id": "a10",
+      "question": "What did he say about the need to restructure the economy and work attitudes?",
+      "expected": [
+        "lky19800815"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19800815",
+        "lky19800815",
+        "lky19651108"
+      ],
+      "grounded": true,
+      "confidence": 0.818
+    },
+    {
+      "id": "a11",
+      "question": "How did he describe the university and the need for graduate education?",
+      "expected": [
+        "lky19670619"
+      ],
+      "rank": 7,
+      "top": [
+        "lky19900717",
+        "lky19911026",
+        "lky19661227"
+      ],
+      "grounded": true,
+      "confidence": 0.865
+    },
+    {
+      "id": "a12",
+      "question": "What did he say about the Speak Mandarin Campaign and Chinese dialects?",
+      "expected": [
+        "lky19891003"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19891003",
+        "lky19891003",
+        "lky19780531a"
+      ],
+      "grounded": true,
+      "confidence": 0.93
+    },
+    {
+      "id": "a13",
+      "question": "What did he say about law and the legal profession in Singapore?",
+      "expected": [
+        "lky19900831"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19900831",
+        "lky19900831",
+        "lky19800520a"
+      ],
+      "grounded": true,
+      "confidence": 0.864
+    },
+    {
+      "id": "a14",
+      "question": "What did he say about the Soviet Union and its leadership?",
+      "expected": [
+        "lky19900216"
+      ],
+      "rank": 3,
+      "top": [
+        "lky19800922",
+        "lky19800922",
+        "lky19900216"
+      ],
+      "grounded": true,
+      "confidence": 0.835
+    },
+    {
+      "id": "a15",
+      "question": "How did he describe the People's Action Party's anniversary and its members?",
+      "expected": [
+        "lky19900630"
+      ],
+      "rank": 3,
+      "top": [
+        "lky19801129",
+        "lky19801129",
+        "lky19900630"
+      ],
+      "grounded": true,
+      "confidence": 0.92
+    },
+    {
+      "id": "a16",
+      "question": "What did he say about the value of education and teachers for nation-building?",
+      "expected": [
+        "lky19661227"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19661227",
+        "lky19591208",
+        "lky19661227"
+      ],
+      "grounded": true,
+      "confidence": 0.807
+    },
+    {
+      "id": "a17",
+      "question": "What did he say about Raffles Institution and his own schooling?",
+      "expected": [
+        "lky19900717"
+      ],
+      "rank": 1,
+      "top": [
+        "lky19900717",
+        "lky19900717",
+        "lky19800326"
+      ],
+      "grounded": true,
+      "confidence": 0.876
+    },
+    {
+      "id": "a18",
+      "question": "How did he argue that Singapore must earn its living through trade and investment?",
+      "expected": [
+        "lky19900601a"
+      ],
+      "rank": 4,
+      "top": [
+        "lky19651015",
+        "lky19651015",
+        "lky19900524"
+      ],
+      "grounded": true,
+      "confidence": 0.821
+    },
+    {
+      "id": "u19",
+      "question": "What did Lee Kuan Yew say about cryptocurrency regulation?",
+      "expected": [],
+      "rank": null,
+      "top": [],
+      "grounded": false,
+      "confidence": 0.0
+    },
+    {
+      "id": "u20",
+      "question": "How did he plan to handle climate change adaptation?",
+      "expected": [],
+      "rank": null,
+      "top": [
+        "lky19651108",
+        "lky19901008",
+        "lky19721013"
+      ],
+      "grounded": true,
+      "confidence": 0.818
+    },
+    {
+      "id": "u21",
+      "question": "What was his opinion on the 2011 general election result?",
+      "expected": [],
+      "rank": null,
+      "top": [
+        "lky19700925b",
+        "lky19700925b",
+        "lky19651211c"
+      ],
+      "grounded": false,
+      "confidence": 0.0
+    },
+    {
+      "id": "u22",
+      "question": "What did he say about social media and online falsehoods?",
+      "expected": [],
+      "rank": null,
+      "top": [
+        "lky19880414c",
+        "lky19880414c",
+        "lky19950205"
+      ],
+      "grounded": false,
+      "confidence": 0.0
+    },
+    {
+      "id": "u23",
+      "question": "How did he propose to regulate ride-hailing companies?",
+      "expected": [],
+      "rank": null,
+      "top": [
+        "lky19900524",
+        "lky19800520a",
+        "lky19900601a"
+      ],
+      "grounded": false,
+      "confidence": 0.0
+    },
+    {
+      "id": "u24",
+      "question": "What did he say about Singapore's COVID-19 response?",
+      "expected": [],
+      "rank": null,
+      "top": [
+        "lky19670619",
+        "lky19800520a",
+        "lky19900831"
+      ],
+      "grounded": false,
+      "confidence": 0.0
+    },
+    {
+      "id": "u25",
+      "question": "What did he think about electric vehicles?",
+      "expected": [],
+      "rank": null,
+      "top": [
+        "lky19900524"
+      ],
+      "grounded": false,
+      "confidence": 0.0
+    }
+  ],
+  "threshold_sweep": [
+    {
+      "min_coverage": 0.2,
+      "answerable_answered": 18,
+      "answerable_total": 18,
+      "unanswerable_declined": 6,
+      "unanswerable_total": 7
+    },
+    {
+      "min_coverage": 0.3,
+      "answerable_answered": 18,
+      "answerable_total": 18,
+      "unanswerable_declined": 6,
+      "unanswerable_total": 7
+    },
+    {
+      "min_coverage": 0.35,
+      "answerable_answered": 18,
+      "answerable_total": 18,
+      "unanswerable_declined": 6,
+      "unanswerable_total": 7
+    },
+    {
+      "min_coverage": 0.4,
+      "answerable_answered": 17,
+      "answerable_total": 18,
+      "unanswerable_declined": 6,
+      "unanswerable_total": 7
+    },
+    {
+      "min_coverage": 0.5,
+      "answerable_answered": 16,
+      "answerable_total": 18,
+      "unanswerable_declined": 6,
+      "unanswerable_total": 7
+    },
+    {
+      "min_coverage": 0.6,
+      "answerable_answered": 12,
+      "answerable_total": 18,
+      "unanswerable_declined": 7,
+      "unanswerable_total": 7
+    }
+  ],
+  "unseen_terms": [
+    {
+      "id": "a01",
+      "answerable": true,
+      "unseen": [],
+      "question": "Why did Lee Kuan Yew think English should be Singapore's working language?"
+    },
+    {
+      "id": "a02",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about the role of the press and foreign newspapers in Singapore?"
+    },
+    {
+      "id": "a03",
+      "answerable": true,
+      "unseen": [],
+      "question": "How did he describe the early days of National Service and the SAFTI officer cadets?"
+    },
+    {
+      "id": "a04",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about the People's Association and its grassroots work?"
+    },
+    {
+      "id": "a05",
+      "answerable": true,
+      "unseen": [],
+      "question": "What does he say about the threat of communism in the trade unions?"
+    },
+    {
+      "id": "a06",
+      "answerable": true,
+      "unseen": [],
+      "question": "What was his argument about bilingualism and the mother tongue?"
+    },
+    {
+      "id": "a07",
+      "answerable": true,
+      "unseen": [],
+      "question": "How did he explain the need for a strong defence and the volunteer corps?"
+    },
+    {
+      "id": "a08",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about the separation from Malaysia and the years of merger?"
+    },
+    {
+      "id": "a09",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about Singapore's relations with China and the visit to Beijing?"
+    },
+    {
+      "id": "a10",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about the need to restructure the economy and work attitudes?"
+    },
+    {
+      "id": "a11",
+      "answerable": true,
+      "unseen": [],
+      "question": "How did he describe the university and the need for graduate education?"
+    },
+    {
+      "id": "a12",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about the Speak Mandarin Campaign and Chinese dialects?"
+    },
+    {
+      "id": "a13",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about law and the legal profession in Singapore?"
+    },
+    {
+      "id": "a14",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about the Soviet Union and its leadership?"
+    },
+    {
+      "id": "a15",
+      "answerable": true,
+      "unseen": [],
+      "question": "How did he describe the People's Action Party's anniversary and its members?"
+    },
+    {
+      "id": "a16",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about the value of education and teachers for nation-building?"
+    },
+    {
+      "id": "a17",
+      "answerable": true,
+      "unseen": [],
+      "question": "What did he say about Raffles Institution and his own schooling?"
+    },
+    {
+      "id": "a18",
+      "answerable": true,
+      "unseen": [],
+      "question": "How did he argue that Singapore must earn its living through trade and investment?"
+    },
+    {
+      "id": "u19",
+      "answerable": false,
+      "unseen": [
+        "cryptocurrency"
+      ],
+      "question": "What did Lee Kuan Yew say about cryptocurrency regulation?"
+    },
+    {
+      "id": "u20",
+      "answerable": false,
+      "unseen": [],
+      "question": "How did he plan to handle climate change adaptation?"
+    },
+    {
+      "id": "u21",
+      "answerable": false,
+      "unseen": [
+        "2011"
+      ],
+      "question": "What was his opinion on the 2011 general election result?"
+    },
+    {
+      "id": "u22",
+      "answerable": false,
+      "unseen": [
+        "online"
+      ],
+      "question": "What did he say about social media and online falsehoods?"
+    },
+    {
+      "id": "u23",
+      "answerable": false,
+      "unseen": [
+        "hailing",
+        "ride"
+      ],
+      "question": "How did he propose to regulate ride-hailing companies?"
+    },
+    {
+      "id": "u24",
+      "answerable": false,
+      "unseen": [
+        "covid"
+      ],
+      "question": "What did he say about Singapore's COVID-19 response?"
+    },
+    {
+      "id": "u25",
+      "answerable": false,
+      "unseen": [
+        "vehicles"
+      ],
+      "question": "What did he think about electric vehicles?"
+    }
+  ]
+}

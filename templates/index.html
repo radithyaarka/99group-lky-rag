@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What would Lee Kuan Yew do?</title>
+  <meta name="description" content="Answers to policy questions, grounded in 43 transcripts of Lee Kuan Yew's speeches and press conferences, 1959 to 1995." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="paper" aria-hidden="true"></div>
+
+  <main class="shell">
+    <header class="masthead">
+      <p class="issue">99 Group · Section 3 · Retrieval-grounded archive</p>
+      <h1>What would<br />Lee Kuan Yew do?</h1>
+      <p class="lede">
+        Ask a policy question. The answer is assembled from his own sentences in
+        {{ stats.documents }} transcripts held by the National Archives of Singapore,
+        and every quote links back to the record it came from. If the archive does not
+        answer it, the bot says so rather than guessing.
+      </p>
+    </header>
+
+    <div class="stats">
+      <div><b>{{ stats.documents }}</b>transcripts</div>
+      <div><b>{{ "{:,}".format(stats.words) }}</b>words</div>
+      <div><b>{{ stats.chunks }}</b>retrieval passages</div>
+      <div><b>{{ stats.first_year }}–{{ stats.last_year }}</b>years covered</div>
+      <div><b>{{ "{:,}".format(stats.kinds.get("speech", 0) + stats.kinds.get("address", 0)) }}</b>speeches and addresses</div>
+    </div>
+
+    <section class="ask">
+      <label for="question">Your question</label>
+      <div class="ask-row">
+        <textarea id="question" rows="2" placeholder="What did he say about the role of the press?"></textarea>
+        <button class="primary" id="ask" type="button">Ask</button>
+      </div>
+      <div class="suggestions" id="suggestions">
+        <button class="chip" type="button">Why English as the working language?</button>
+        <button class="chip" type="button">The role of the press</button>
+        <button class="chip" type="button">National Service and SAFTI</button>
+        <button class="chip" type="button">Bilingualism and the mother tongue</button>
+        <button class="chip" type="button">The Speak Mandarin Campaign</button>
+      </div>
+    </section>
+
+    <section class="answer" id="answer" hidden aria-live="polite">
+      <div class="verdict">
+        <span class="badge" id="badge"></span>
+        <span id="confidence"></span>
+        <span id="mode"></span>
+      </div>
+      <p class="prose" id="prose"></p>
+      <p class="note" id="note" hidden></p>
+      <ol class="evidence" id="evidence"></ol>
+    </section>
+
+    <div class="section-head">
+      <h2>The archive</h2>
+      <p>{{ stats.documents }} records, National Archives of Singapore</p>
+    </div>
+
+    <ul class="library">
+      {% for doc in documents %}
+      <li>
+        <span class="date">{{ doc.date }}</span>
+        <a href="{{ doc.source_url }}" target="_blank" rel="noopener">{{ doc.title }}</a>
+        <span class="kind">{{ doc.kind }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <footer>
+      Every passage is quoted verbatim from the National Archives of Singapore.
+      The corpus is 43 transcripts, so absence of evidence here is not evidence of absence:
+      he spoke far more often than this archive covers.
+    </footer>
+  </main>
+
+  <script>
+    const questionEl = document.getElementById("question");
+    const askButton = document.getElementById("ask");
+    const answerEl = document.getElementById("answer");
+    const badgeEl = document.getElementById("badge");
+    const confidenceEl = document.getElementById("confidence");
+    const modeEl = document.getElementById("mode");
+    const proseEl = document.getElementById("prose");
+    const noteEl = document.getElementById("note");
+    const evidenceEl = document.getElementById("evidence");
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function renderEvidence(items) {
+      evidenceEl.innerHTML = items.map((item) => `
+        <li>
+          <div class="source">
+            <span>${escapeHtml(item.date)}</span>
+            <span>${escapeHtml(item.title)}</span>
+            <a href="${escapeHtml(item.citation.source_url)}" target="_blank" rel="noopener">source</a>
+          </div>
+          <blockquote>${escapeHtml(item.quote)}</blockquote>
+        </li>
+      `).join("");
+    }
+
+    async function ask(text) {
+      const question = (text || questionEl.value || "").trim();
+      if (question.length < 3) return;
+
+      askButton.disabled = true;
+      askButton.textContent = "Reading…";
+      try {
+        const response = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, limit: 5 }),
+        });
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        const data = await response.json();
+
+        answerEl.hidden = false;
+        badgeEl.textContent = data.grounded ? "Grounded" : "Declined";
+        badgeEl.className = "badge " + (data.grounded ? "good" : "bad");
+        confidenceEl.textContent = data.grounded
+          ? `${Math.round(data.confidence * 100)}% confidence`
+          : "no supporting passage";
+        modeEl.textContent = data.mode === "generated" ? `model: ${data.model}` : "his own words";
+        proseEl.textContent = data.answer;
+        proseEl.className = "prose" + (data.grounded ? "" : " declined");
+        noteEl.hidden = !data.note;
+        noteEl.textContent = data.note || "";
+        renderEvidence(data.evidence);
+        answerEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (error) {
+        answerEl.hidden = false;
+        badgeEl.textContent = "Error";
+        badgeEl.className = "badge bad";
+        confidenceEl.textContent = "";
+        modeEl.textContent = "";
+        proseEl.textContent = "The request failed. Is the server running?";
+        proseEl.className = "prose declined";
+        noteEl.hidden = true;
+        evidenceEl.innerHTML = "";
+      } finally {
+        askButton.disabled = false;
+        askButton.textContent = "Ask";
+      }
+    }
+
+    askButton.addEventListener("click", () => ask());
+    questionEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) ask();
+    });
+    document.querySelectorAll("#suggestions .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        questionEl.value = chip.textContent;
+        ask(chip.textContent);
+      });
+    });
+  </script>
+</body>
+</html>
